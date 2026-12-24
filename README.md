@@ -17,7 +17,9 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 | `photos/` | Build progress photos |
 | `display_frame/` | Template for the wooden frame of the indoor e-ink display |
 
-## Printed parts (PETG, Bambu A1 mini bed, no supports)
+## Printed parts (PETG, Bambu A1 mini bed)
+
+The shield, clamps and SHT41 bracket print without supports. **The UV housing and the perfboard vise were printed with supports** (cavity ceiling; jaw and rail lips).
 
 | Group | Files |
 |---|---|
