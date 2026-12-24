@@ -6,8 +6,8 @@ G,po,sg=pickle.load(open('/tmp/pcb.pkl','rb'))
 def polys(g): return list(g.geoms) if hasattr(g,'geoms') else [g]
 def draw(side, path, scale=40):
     l = 0 if side=='top' else 1
-    fig,a=plt.subplots(figsize=(70*scale/100,50*scale/100)); a.set_facecolor('#0b3d1c')
-    a.add_patch(plt.Rectangle((0,0),70,50,color='#14572b'))
+    fig,a=plt.subplots(figsize=(70*scale/100,55*scale/100)); a.set_facecolor('#0b3d1c')
+    a.add_patch(plt.Rectangle((0,0),70,55,color='#14572b'))
     for g in polys(po[l]):
         x,y=g.exterior.xy; a.fill(x,y,color='#1f7a3d',lw=0)
         for i in g.interiors: x,y=i.xy; a.fill(x,y,color='#14572b',lw=0)
@@ -28,7 +28,7 @@ def draw(side, path, scale=40):
             for r in rings:
                 verts+=r; codes+=[Path.MOVETO]+[Path.LINETO]*(len(r)-2)+[Path.CLOSEPOLY]
             a.add_patch(PathPatch(Path(verts,codes),fc='white',ec='none'))
-    a.set_xlim(0,70); a.set_ylim(50,0)
+    a.set_xlim(0,70); a.set_ylim(55,0)
     if side=='bottom': a.set_xlim(70,0)
     a.set_aspect('equal'); a.axis('off'); plt.subplots_adjust(0,0,1,1); plt.savefig(path,dpi=100); plt.close()
 draw('top','/tmp/prev_top.png'); draw('bottom','/tmp/prev_bot.png')

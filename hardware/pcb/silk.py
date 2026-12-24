@@ -31,9 +31,8 @@ def silk_geom():
     def mm(ref):
         b = D.parts[ref]['body']; x0, y0 = D.xy((b[0], b[1])); x1, y1 = D.xy((b[2], b[3])); return x0, y0, x1, y1
     for ref, cc in D.CONN.items():
-        cx, cy = cc['cx'], cc['cy']
-        add(rect(cx - 3.0, cy - 1.45, cx + 3.0, cy + 1.45)); add(text_geom(ref + ' I2C', cx, cy, 0.9))
-        add(text_geom('1', cx - 1.5, cy + 4.2, 0.8))
+        cx = cc['cx']
+        add(rect(cx - 3.0, 0.3, cx + 3.0, 4.5)); add(text_geom(ref + ' I2C', cx, 2.4, 0.9))
     for ref, c in D.parts.items():
         if not c['body']: continue
         x0, y0, x1, y1 = mm(ref); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; w, h = x1 - x0, y1 - y0
@@ -58,7 +57,11 @@ def silk_geom():
             for pn, g in c['pins'].items(): add(text_geom(pn, D.xy(g)[0], D.xy(g)[1] + 2.3, 0.75))
             add(text_geom('J2 I2C', x0 - 5.5, cy, 0.9))
         elif ref in ('CLU1', 'CLU2', 'CLU3', 'CLD1', 'CLD2', 'CLD3', 'TVS', 'D2'):
-            add(text_geom(ref, cx, cy, 0.85 if ref != 'TVS' else 1.0, rot=90))
+            o = 0.8 if ref == 'TVS' else 0.5; hh = 0.95 if ref == 'TVS' else 0.75
+            dy = -0.6 if ref == 'D2' else 0.0
+            add(text_geom(ref, cx - o, cy + dy, hh, rot=90)); add(text_geom(c['value'], cx + o, cy + dy, hh - 0.05, rot=90))
+        elif ref == 'D1':
+            add(text_geom(ref + ' ' + c['value'], cx, y1 + 1.1, 0.8))
         elif ref.startswith('R'):
             add(text_geom(ref + ' ' + c['value'], cx, cy, 0.85))
         elif ref.startswith('C'):

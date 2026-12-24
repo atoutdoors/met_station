@@ -1,8 +1,8 @@
-"""Rev 1 input board: parts, placement and netlist for the PCB (all through-hole, 2 layers, 70 x 50 mm)."""
+"""Rev 1 input board: parts, placement and netlist for the PCB (all through-hole, 2 layers, 70 x 55 mm)."""
 U = 2.54
-BW, BH = 70.0, 50.0
+BW, BH = 70.0, 55.0
 OX = (BW - 26 * U) / 2.0      # lattice (0,0) in board mm
-OY = 1.5
+OY = 6.5
 def xy(g):
     if len(g) == 3: return (g[0], g[1])      # absolute mm (connector escape vias)
     return (OX + g[0] * U, OY + g[1] * U)
@@ -32,23 +32,24 @@ add('R9', '10k', 'axial 7.62', {'A': (11, 17), 'B': (14, 17)}, RES, body=(11.6, 
 L = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6']; R = ['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7']
 xp = {n: (16, 17 - i) for i, n in enumerate(L)}; xp.update({n: (23, 17 - i) for i, n in enumerate(R)})
 add('U2', 'XIAO ESP32-C3', '2 x 1x7 socket 2.54, 17.78 apart', xp, HDR, sq=['D0'], body=(15.4, 10.4, 23.6, 19.0))
-# I2C: one JST SH 4-pin (1.0 mm, Qwiic / STEMMA QT) top-entry SMD header, J2.
-# Pin order on the Qwiic cable: 1 GND (black), 2 3V3 (red), 3 SDA (blue), 4 SCL (yellow).
-# Each signal land is a top-layer rectangle with a stub to an escape via on the 0.635 mm routing grid; the via is the routed "pin".
+# I2C: one JST SH 4-pin (Qwiic / STEMMA QT) port. Pin order on the cable: 1 GND, 2 3V3, 3 SDA, 4 SCL.
 SG = U / 4.0
 VIAP = ('c', 0.8, 0.4)
-CONN = {'J2': dict(cx=45.9, cy=24.6, vx=[44.45, 45.72, 46.99, 48.26])}
-VIA_Y = 46 * SG                      # 29.21
+# Side-entry JST SM04B-SRSS-TB on the top edge: front face at the board edge, cable plugs in from the edge.
+CONN = {'J2': dict(cx=60 * SG + 2 * SG, vi=[60, 62, 64, 66])}      # cx = 40.005 mm
+VIA_Y = 11 * SG                      # 6.985
 PN = ['GND', '3V3', 'SDA', 'SCL']
-FIXED = []                           # (net or None, a, b, width, is_land)  top layer copper that is not routed
+FIXED = []                           # (net pin or None, a, b, width, is_land)  top layer copper that is not routed
 for ref, c in CONN.items():
-    add(ref, 'I2C (Qwiic)', 'JST BM04B-SRSS-TB 1.0 mm SMD', {pn: (vx, VIA_Y, 'mm') for pn, vx in zip(PN, c['vx'])}, VIAP)
+    cx = c['cx']; c['vx'] = [i * SG for i in c['vi']]
+    add(ref, 'I2C (Qwiic)', 'JST SM04B-SRSS-TB 1.0 mm SMD side entry', {pn: (vx, VIA_Y, 'mm') for pn, vx in zip(PN, c['vx'])}, VIAP)
     for i, (pn, vx) in enumerate(zip(PN, c['vx'])):
-        px = c['cx'] + (i - 1.5) * 1.0; py = c['cy'] + 2.3
+        px = cx + (i - 1.5) * 1.0; py = 5.0
         FIXED.append((f'{ref}.{pn}', (px, py - 0.5), (px, py + 0.5), 0.6, True))            # 0.6 x 1.6 land (round ends)
         FIXED.append((f'{ref}.{pn}', (px, py + 0.5), (px, py + 0.75), 0.3, False))
         FIXED.append((f'{ref}.{pn}', (px, py + 0.75), (vx, VIA_Y), 0.3, False))
-    for s in (-1, 1): FIXED.append((None, (c['cx'] + s * 2.8, c['cy'] - 0.1), (c['cx'] + s * 2.8, c['cy'] + 0.7), 1.2, True))   # mounting tabs 1.2 x 1.8
+    for s in (-1, 1): FIXED.append((None, (cx + s * 2.8, 2.4), (cx + s * 2.8, 3.0), 1.2, True))   # mounting tabs 1.2 x 1.8
+
 add('J1', '12 V in', 'Phoenix 1935161 2-pos 5.08', {'+': (15, 3), '-': (17, 3)}, TERM, sq=['+'], body=(14.4, 1.2, 18.0, 4.4))
 add('F1', 'RXEF020', 'PTC radial 5.08', {'A': (15, 6), 'B': (17, 6)}, PTC, body=(14.6, 5.4, 17.4, 6.6))
 add('TVS', 'P6KE18A', 'DO-15 10.16', {'K': (19, 8), 'A': (19, 4)}, D15, sq=['K'], body=(18.4, 4.4, 19.6, 7.6))
@@ -82,5 +83,5 @@ net('5V', 'D2.K', 'U2.5V')
 
 def pin_xy(ref, pin): return xy(parts[ref]['pins'][pin])
 
-HOLES = [(4.5, 46.0), (36.3, 30.2), (58.5, 23.0)]   # #4-40 mounting holes, NPTH
+HOLES = [(4.5, 51.0), (36.3, 35.2), (58.5, 28.0)]   # #4-40 mounting holes, NPTH
 HOLE_D = 3.3   # #4-40 free-fit clearance hole (0.130 in)
