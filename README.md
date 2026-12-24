@@ -24,7 +24,7 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 | Radiation shield | `shield_v3_base`, `shield_v3_louver1` to `4`, `shield_v3_roof`, `shield_v3_mast_clamp` |
 | UV housing | `UV_housing_with_mast_clamp_v4`, `uv_housing_ring` (`uv_ptfe_plate_ref` is a size reference for cutting the PTFE) |
 | Box clamp and SHT41 bracket | `box_mast_clamp_revK`, `sht41_bracket_revK` |
-| Perfboard vise | `Perfboard_vise_base_v3_both_jaws_wide_slot`, `Perfboard_vise_slider_wide_slot` (fits base v3), `Perfboard_vise_slider_wide_slot_for_old_base` (fits the first two bases) |
+| Perfboard vise | `Perfboard_vise_base_v4_two_bolts`, `Perfboard_vise_slider_wide_slot` (the taller jaw; fits base v4) and the optional `Perfboard_vise_slider_wide_slot_for_old_base` (only for the first two bases) |
 
 ## Firmware quick start
 

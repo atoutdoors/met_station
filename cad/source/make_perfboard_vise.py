@@ -51,11 +51,11 @@ for t in(-1,1):
     ly0,ly1=sorted([t*(YW-2.5),t*YO]); lip=B(E+4,XB0-1,ly0,ly1,15.3,16.9)
     base=U(base,wall,lip)
 # bolt block
-bb=B(XB0,XB1,-9,9,0,14.0)
-bb=D(bb,Tx(2.3,XB0-1,XB1+1,0,AX))                       # M4 clearance 4.6
-bb=D(bb,B(XB0+2.0,XB0+2.0+3.6,-3.9,3.9,AX-4.4,16))        # nut slot open at top (M4 nut AF7 corner 8.1)
-base=U(base,bb); 
-base=D(base,Tx(2.3,XB0-1,XB1+1,0,AX),B(XB0+2.0,XB0+5.6,-3.9,3.9,AX-4.4,16))
+BY=13.0   # two M4 bolts at y = +/-13 mm
+bb=B(XB0,XB1,-22,22,0,14.0)
+base=U(base,bb)
+for y in(-BY,BY):
+    base=D(base,Tx(2.3,XB0-1,XB1+1,y,AX),B(XB0+2.0,XB0+5.6,y-3.9,y+3.9,AX-4.4,16))   # M4 hole and open-top nut slot
 # ears (4) for #10
 EH=[(sx*22, sy*(FY+7.5)) for sx in(-1,1) for sy in(-1,1)]
 for sx in(-1,1):
@@ -79,5 +79,5 @@ bd=B(-E,E,-BH/2,BH/2,ZB,ZTOP)
 for n,m in(('base',base),('slider',sl)):
     iv=intersection([m,bd],engine='manifold'); print(n,'vs board',iv.volume if len(iv.vertices) else 0)
 import os; out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','stl','perfboard_vise')
-base.export(os.path.join(out,'Perfboard_vise_base_v3_both_jaws_wide_slot.stl')); sl.export(os.path.join(out,'Perfboard_vise_slider_wide_slot.stl'))
+base.export(os.path.join(out,'Perfboard_vise_base_v4_two_bolts.stl')); sl.export(os.path.join(out,'Perfboard_vise_slider_wide_slot.stl'))
 
