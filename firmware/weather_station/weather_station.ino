@@ -214,6 +214,38 @@ void handleDebug() {   // for checking the vane and wiring
 }
 
 // ---------------- setup / loop ----------------
+// ---------------- Wi-Fi credentials: kept in flash, so updating the firmware does not reset them ----------------
+String wifiSsid, wifiPass;
+void loadWifiCreds() {
+  wifiSsid = prefs.getString("ssid", ""); wifiPass = prefs.getString("pw", "");
+  // config.h only takes over when you actually put new details in it (not the placeholder, and different from last time)
+  if (String(WIFI_SSID) != "YOUR_WIFI_NAME") {
+    String cfg = String(WIFI_SSID) + "\n" + WIFI_PASSWORD;
+    if (prefs.getString("cfg", "") != cfg) {
+      wifiSsid = WIFI_SSID; wifiPass = WIFI_PASSWORD;
+      prefs.putString("ssid", wifiSsid); prefs.putString("pw", wifiPass); prefs.putString("cfg", cfg);
+    }
+  }
+}
+String htmlEsc(String t) { t.replace("&", "&amp;"); t.replace("<", "&lt;"); t.replace("\"", "&quot;"); return t; }
+void handleWifiForm() {
+  if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication();   // user: admin, password: OTA_PASSWORD from config.h
+  String h = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:system-ui;max-width:420px;margin:2em auto;padding:0 1em'>"
+             "<h2>Wi-Fi setup</h2><p>Network now: <b>" + htmlEsc(wifiSsid) + "</b> (" + (WiFi.status() == WL_CONNECTED ? "connected" : "not connected") + ")</p>"
+             "<form method=post action=/wifi>Network name (2.4 GHz)<br><input name=ssid value=\"" + htmlEsc(wifiSsid) + "\" style='width:100%;font-size:1.1em'><br><br>"
+             "Password<br><input name=pw type=password style='width:100%;font-size:1.1em'><br><br>"
+             "<button style='font-size:1.1em;padding:.5em 1em'>Save and restart</button></form>";
+  server.send(200, "text/html", h);
+}
+void handleWifiSave() {
+  if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication();
+  String ss = server.arg("ssid"), pw = server.arg("pw");
+  if (!ss.length()) { server.send(400, "text/plain", "Network name is empty"); return; }
+  prefs.putString("ssid", ss); prefs.putString("pw", pw);
+  server.send(200, "text/html", "<meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:system-ui;margin:2em'>Saved. The station is restarting and will join <b>" + htmlEsc(ss) + "</b>. Give it about 30 seconds.");
+  delay(800); ESP.restart();
+}
+
 void connectWifi() {
   WiFi.onEvent([](arduino_event_id_t ev, arduino_event_info_t info) {   // say why Wi-Fi drops (reason 2/15 = password, 201 = AP not found, 200/205 = weak signal)
     if (ev == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) { Serial.print("Wi-Fi lost, reason "); Serial.println(info.wifi_sta_disconnected.reason); }
@@ -221,7 +253,9 @@ void connectWifi() {
   });
   WiFi.mode(WIFI_STA); WiFi.setHostname(HOSTNAME); WiFi.setAutoReconnect(true);
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);   // pick the strongest access point (mesh)
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  if (!wifiSsid.length()) { Serial.println("No Wi-Fi saved: join the WeatherStation network and open http://192.168.4.1/wifi"); WiFi.mode(WIFI_AP_STA); WiFi.softAP(AP_SSID, AP_PASSWORD); return; }
+  Serial.print("Wi-Fi network: "); Serial.println(wifiSsid);
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(250);
 }
 
@@ -239,7 +273,7 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(PIN_ANEMO), isrAnemo, FALLING);
   attachInterrupt(digitalPinToInterrupt(PIN_RAIN), isrRain, FALLING);
 
-  connectWifi();
+  loadWifiCreds(); connectWifi();
   configTzTime(TZ_POSIX, "pool.ntp.org", "time.nist.gov");
   if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
   ArduinoOTA.setHostname(HOSTNAME); ArduinoOTA.setPassword(OTA_PASSWORD); ArduinoOTA.begin();
@@ -247,6 +281,7 @@ void setup() {
   server.on("/api/current", []() { sendJson(currentJson()); });
   server.on("/api/history", handleHistory);
   server.on("/api/debug", handleDebug);
+  server.on("/wifi", HTTP_GET, handleWifiForm); server.on("/wifi", HTTP_POST, handleWifiSave);
   server.begin();
   Serial.print("Dashboard: http://"); Serial.print(WiFi.localIP()); Serial.println("  or  http://" HOSTNAME ".local");
   readFastSensors(); readLight(); vaneDeg = readVane();
@@ -285,7 +320,7 @@ void loop() {
     } else {
       if (!downSince) downSince = now;
       static uint32_t tRetry = 0;   // auto-reconnect handles drops; only restart the attempt every 2 minutes
-      if (now - tRetry > 120000UL) { tRetry = now; WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD); }
+      if (now - tRetry > 120000UL) { tRetry = now; if (wifiSsid.length()) { WiFi.disconnect(); WiFi.begin(wifiSsid.c_str(), wifiPass.c_str()); } }
       if (!apOn && now - downSince > 60000UL) { WiFi.mode(WIFI_AP_STA); WiFi.softAP(AP_SSID, AP_PASSWORD); apOn = true; }
     }
   }
