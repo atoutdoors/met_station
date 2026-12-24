@@ -32,12 +32,12 @@ add('R9', '10k', 'axial 7.62', {'A': (11, 17), 'B': (14, 17)}, RES, body=(11.6, 
 L = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6']; R = ['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7']
 xp = {n: (16, 17 - i) for i, n in enumerate(L)}; xp.update({n: (23, 17 - i) for i, n in enumerate(R)})
 add('U2', 'XIAO ESP32-C3', '2 x 1x7 socket 2.54, 17.78 apart', xp, HDR, sq=['D0'], body=(15.4, 10.4, 23.6, 19.0))
-# I2C: two JST SH 4-pin (1.0 mm, Qwiic / STEMMA QT) top-entry SMD headers, J2 and J3 in parallel.
+# I2C: one JST SH 4-pin (1.0 mm, Qwiic / STEMMA QT) top-entry SMD header, J2.
 # Pin order on the Qwiic cable: 1 GND (black), 2 3V3 (red), 3 SDA (blue), 4 SCL (yellow).
 # Each signal land is a top-layer rectangle with a stub to an escape via on the 0.635 mm routing grid; the via is the routed "pin".
 SG = U / 4.0
 VIAP = ('c', 0.8, 0.4)
-CONN = {'J2': dict(cx=45.9, cy=24.6, vx=[44.45, 45.72, 46.99, 48.26]), 'J3': dict(cx=53.0, cy=24.6, vx=[51.435, 52.705, 53.975, 55.245])}
+CONN = {'J2': dict(cx=45.9, cy=24.6, vx=[44.45, 45.72, 46.99, 48.26])}
 VIA_Y = 46 * SG                      # 29.21
 PN = ['GND', '3V3', 'SDA', 'SCL']
 FIXED = []                           # (net or None, a, b, width, is_land)  top layer copper that is not routed
@@ -70,10 +70,10 @@ for c in chan:
     net(f'PIN{n}', f'R{3+n}.B', f'C{n}.A', f'CLU{n}.A', f'CLD{n}.K', f'U2.{d}')
 nets['NODE1'].append('R7.A')
 net('VANE_A', 'R7.B', 'R8.A'); net('VANE_B', 'R8.B', 'R9.A')
-net('3V3', *[f'R{n}.A' for n in (1, 2, 3)], *[f'CLU{n}.K' for n in (1, 2, 3)], 'U2.3V3', 'C11.A', 'C12.A', 'J2.3V3', 'J3.3V3')
+net('3V3', *[f'R{n}.A' for n in (1, 2, 3)], *[f'CLU{n}.K' for n in (1, 2, 3)], 'U2.3V3', 'C11.A', 'C12.A', 'J2.3V3')
 net('GND', *[f'TB{n}.G' for n in (1, 2, 3)], *[f'C{n}.B' for n in (1, 2, 3)], *[f'CLD{n}.A' for n in (1, 2, 3)], 'R9.B', 'U2.GND',
-    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND', 'J3.GND')
-net('SDA', 'U2.D4', 'J2.SDA', 'J3.SDA'); net('SCL', 'U2.D5', 'J2.SCL', 'J3.SCL')
+    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND')
+net('SDA', 'U2.D4', 'J2.SDA'); net('SCL', 'U2.D5', 'J2.SCL')
 net('12V_RAW', 'J1.+', 'F1.A')
 net('12V_FUSED', 'F1.B', 'TVS.K', 'D1.A')
 net('12V_PROT', 'D1.K', 'C8.A', 'C7.A', 'U1.VIN')
