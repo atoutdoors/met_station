@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+# keep real Wi-Fi credentials out of the repo
+firmware/weather_station/config_local.h

@@ -1,0 +1,56 @@
+# met_station
+
+Rev K DIY weather station: a Seeed XIAO ESP32-C3, the SparkFun SEN-15901 wind/rain kit,
+SHT41 / BMP580 / LTR390 sensors, 3D printed parts, and a dashboard served from the station
+itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
+
+## Layout
+
+| Folder | Contents |
+|---|---|
+| `docs/` | Build manual (PDF, 31 pages) and the input board schematic |
+| `firmware/weather_station/` | Arduino sketch: `weather_station.ino`, `config.h`, `wx_math.h`, `dashboard.h`, `types.h`, plus a host-side maths test |
+| `cad/stl/` | Print-ready STLs, current versions only, grouped by assembly |
+| `cad/source/` | Python scripts that generate the STLs and manual |
+| `hardware/` | Perfboard layout and board render scripts |
+| `renders/` | Renderings, schematics, dashboard example |
+| `photos/` | Build progress photos |
+| `display_frame/` | Template for the wooden frame of the indoor e-ink display |
+
+## Printed parts (PETG, Bambu A1 mini bed, no supports)
+
+| Group | Files |
+|---|---|
+| Radiation shield | `shield_v3_base`, `shield_v3_louver1` to `4`, `shield_v3_roof`, `shield_v3_mast_clamp` |
+| UV housing | `UV_housing_with_mast_clamp_v4`, `uv_housing_ring` (`uv_ptfe_plate_ref` is a size reference for cutting the PTFE) |
+| Box clamp and SHT41 bracket | `box_mast_clamp_revK`, `sht41_bracket_revK` |
+| Perfboard vise | `Perfboard_vise_base_v2`, `Perfboard_vise_slider_wide_slot` |
+
+## Firmware quick start
+
+1. Arduino IDE: install **esp32 by Espressif Systems**, select board **XIAO_ESP32C3**, set **USB CDC On Boot: Enabled**.
+2. Install libraries: Adafruit SHT4x, Adafruit BMP5xx, Adafruit LTR390.
+3. Edit `firmware/weather_station/config.h` (Wi-Fi name and password, time zone, altitude, passwords).
+   Do not commit real credentials.
+4. Upload over USB-C, then open `http://weatherstation.local` (or the IP in the Serial Monitor).
+   Without Wi-Fi it starts a `WeatherStation` hotspot at `http://192.168.4.1`.
+
+JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
+
+## Pin map
+
+| XIAO pin | Use |
+|---|---|
+| D1 (GPIO3) | Wind vane (ADC) |
+| D2 (GPIO4) | Anemometer |
+| D3 (GPIO5) | Rain gauge |
+| D4 (GPIO6) / D5 (GPIO7) | I2C SDA / SCL (header J2) |
+
+## Status
+
+- Built: mast hardware, shield, clamps, electronics board. Firmware compiles and serves the dashboard.
+- Not yet tested: all sensors connected, UV housing v4, perfboard vise, outdoor assembly.
+- The BAT85 clamp diode orientation is inferred; check it against the datasheet.
+- Print every part as a test fit before trusting the dimensions.
+
+See `docs/Weather_station_build_12-19-26.pdf` for the full manual, parts list and bring-up checklist.
