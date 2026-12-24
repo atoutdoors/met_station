@@ -53,6 +53,11 @@ uint32_t lastSave = 0, lastHeat = 0;
 const int HN = 288;
 HPoint hist[HN]; int hCount = 0, hHead = 0;
 uint32_t lastHistTips = 0;
+
+// 24 h of 1-minute mean station pressure (RAM only, about 5.8 KB). For atmospheric waves.
+const int PN = 1440;
+float pmin[PN]; int pCount = 0, pHead = 0;
+double pAcc = 0; int pAccN = 0;
 float uviMax5 = 0;
 
 // ---------------- tides (NOAA high/low predictions) ----------------
@@ -106,7 +111,7 @@ void readFastSensors() {
     if (sht4.getEvent(&h, &t)) { tC = t.temperature + TEMP_OFFSET_C; rh = constrain(h.relative_humidity + RH_OFFSET, 0.0f, 100.0f); }
     else { tC = NAN; rh = NAN; }
   }
-  if (okBmp && bmp5.performReading()) { bmpT = bmp5.temperature; pStn = bmp5.pressure; }   // hPa
+  if (okBmp && bmp5.performReading()) { bmpT = bmp5.temperature; pStn = bmp5.pressure; pAcc += pStn; pAccN++; }   // hPa
 }
 
 void readLight() {   // about 0.6 s: ambient light first, then UV
@@ -141,6 +146,18 @@ void addHistory() {
   hist[hHead] = p; hHead = (hHead + 1) % HN; if (hCount < HN) hCount++;
 }
 const HPoint& histAt(int i) { return hist[(hHead - hCount + i + HN) % HN]; }   // 0 = oldest
+
+void addPressureMinute() {
+  if (!pAccN) return;
+  pmin[pHead] = (float)(pAcc / pAccN); pHead = (pHead + 1) % PN; if (pCount < PN) pCount++;
+  pAcc = 0; pAccN = 0;
+}
+void handlePressure() {
+  String s; s.reserve(pCount * 9 + 60);
+  s = "{\"step\":60,\"time\":" + String((unsigned long)(timeValid() ? time(nullptr) : 0)) + ",\"p\":[";
+  for (int i = 0; i < pCount; i++) { s += String(pmin[(pHead - pCount + i + PN) % PN], 3); if (i < pCount - 1) s += ','; }
+  s += "]}"; server.sendHeader("Access-Control-Allow-Origin", "*"); server.sendHeader("Cache-Control", "no-store"); server.send(200, "application/json", s);
+}
 
 void jnum(String& s, const char* k, float v, int d, bool comma = true) {
   s += '"'; s += k; s += "\":";
@@ -230,13 +247,14 @@ void setup() {
   server.on("/api/current", []() { sendJson(currentJson()); });
   server.on("/api/history", handleHistory);
   server.on("/api/debug", handleDebug);
+  server.on("/api/pressure", handlePressure);
   server.begin();
   Serial.print("Dashboard: http://"); Serial.print(WiFi.localIP()); Serial.println("  or  http://" HOSTNAME ".local");
   readFastSensors(); readLight(); vaneDeg = readVane();
 }
 
 void loop() {
-  static uint32_t tTide = 0, tWind = 0, tFast = 0, tLight = 0, tHist = 0, tWifi = 0;
+  static uint32_t tTide = 0, tWind = 0, tFast = 0, tLight = 0, tHist = 0, tWifi = 0, tPmin = 0;
   uint32_t now = millis();
   server.handleClient(); ArduinoOTA.handle();
 
@@ -258,6 +276,7 @@ void loop() {
   if (now - tLight >= LIGHT_PERIOD_MS) { tLight = now; readLight(); }
   if ((tTide == 0 && now > 30000) || (tTide && now - tTide >= (tideEverOk ? TIDE_REFRESH_MS : 600000UL))) { tTide = now; fetchTides(); }
   if (now - tHist >= (uint32_t)HISTORY_PERIOD_S * 1000UL) { tHist = now; addHistory(); }
+  if (now - tPmin >= 60000UL) { tPmin = now; addPressureMinute(); }
   if (rainDirty && now - lastSave > 300000UL) savePrefs(false);
   if (now - tWifi >= 5000) {
     tWifi = now;

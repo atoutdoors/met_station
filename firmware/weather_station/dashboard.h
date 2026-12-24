@@ -31,6 +31,7 @@ footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
 <div class="card chart wide"><h2><span>Temperature</span><span id="c1m"></span></h2><canvas id="c1"></canvas></div>
 <div class="card chart wide"><h2><span>Humidity</span><span id="c2m"></span></h2><canvas id="c2"></canvas></div>
 <div class="card chart wide"><h2><span>Pressure</span><span id="c3m"></span></h2><canvas id="c3"></canvas></div>
+<div class="card chart wide"><h2><span>Pressure waves (1 min, 1 h trend removed)</span><span id="c9m"></span></h2><canvas id="c9"></canvas></div>
 <div class="card chart wide"><h2><span>Wind average and gust</span><span id="c4m"></span></h2><canvas id="c4"></canvas></div>
 <div class="card chart wide"><h2><span>Rain per 5 minutes</span><span id="c5m"></span></h2><canvas id="c5"></canvas></div>
 <div class="card chart wide"><h2><span>UV index</span><span id="c6m"></span></h2><canvas id="c6"></canvas></div>
@@ -39,7 +40,7 @@ footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
 <footer><span class="dot" id="dot"></span><span id="st">connecting</span><br><span id="sn"></span></footer>
 <script>
 const $=id=>document.getElementById(id);
-let imp=localStorage.getItem('imp')!=='0',cur=null,hist=null;
+let pm=null;let imp=localStorage.getItem('imp')!=='0',cur=null,hist=null;
 const U=()=>imp?{t:'\u00B0F',p:'inHg',w:'mph',r:'in'}:{t:'\u00B0C',p:'hPa',w:'m/s',r:'mm'};
 const cv={t:c=>imp?c*1.8+32:c,p:h=>imp?h*0.02953:h,w:m=>imp?m*2.23694:m,r:m=>imp?m/25.4:m};
 const f=(x,d)=>x==null||isNaN(x)?'--':x.toFixed(d);
@@ -59,11 +60,11 @@ $('lx').textContent=c.lux==null?'--':c.lux>=1000?(c.lux/1000).toFixed(1)+'k':c.l
 $('dot').className='dot ok';$('st').textContent='Updated '+new Date().toLocaleTimeString()+' \u00B7 Wi-Fi '+c.rssi+' dBm \u00B7 up '+Math.floor(c.uptime/3600)+' h';
 $('sn').textContent='Sensors: SHT41 '+(c.sensors.sht?'ok':'MISSING')+', BMP580 '+(c.sensors.bmp?'ok':'MISSING')+', LTR390 '+(c.sensors.ltr?'ok':'MISSING');}
 function chart(id,series,opt){const cvs=$(id),d=window.devicePixelRatio||1,W=cvs.clientWidth,H=cvs.clientHeight;cvs.width=W*d;cvs.height=H*d;const g=cvs.getContext('2d');g.scale(d,d);
-const col=getComputedStyle(document.body).getPropertyValue('--mut'),n=series[0].v.length;if(n<2){g.fillStyle=col;g.fillText('Collecting data (a point every 5 minutes)',10,20);return;}
+const col=getComputedStyle(document.body).getPropertyValue('--mut'),n=series[0].v.length;if(n<2){g.fillStyle=col;g.fillText('Collecting data (a point every '+Math.round((opt.step||hist.step)/60)+' min)',10,20);return;}
 let all=[];series.forEach(s=>s.v.forEach(x=>{if(x!=null)all.push(x)}));let lo=Math.min(...all),hi=Math.max(...all);if(opt.zero)lo=0;if(hi-lo<(opt.min||1)){const m=(hi+lo)/2;lo=m-(opt.min||1)/2;hi=m+(opt.min||1)/2;}if(opt.zero)lo=0;
 const L=38,R=6,T=6,B=18,pw=W-L-R,ph=H-T-B;g.font='11px system-ui';g.fillStyle=col;g.strokeStyle=col;g.globalAlpha=1;
 for(let i=0;i<=3;i++){const y=T+ph*i/3;let val=hi-(hi-lo)*i/3;if(Math.abs(val)<1e-9)val=0;g.globalAlpha=.25;g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.globalAlpha=1;g.fillText(val.toFixed(opt.d||0),2,y+4);}
-const now=cur&&cur.time>1e9?cur.time:null;for(let i=0;i<=4;i++){const k=Math.round((n-1)*i/4);const lab=now?new Date((now-(n-1-k)*hist.step)*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'-'+Math.round((n-1-k)*hist.step/3600)+' h';g.fillText(lab,Math.min(W-52,Math.max(L-10,L+pw*k/(n-1)-22)),H-3);}
+const now=cur&&cur.time>1e9?cur.time:null;for(let i=0;i<=4;i++){const k=Math.round((n-1)*i/4);const lab=now?new Date((now-(n-1-k)*(opt.step||hist.step))*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'-'+Math.round((n-1-k)*(opt.step||hist.step)/3600)+' h';g.fillText(lab,Math.min(W-52,Math.max(L-10,L+pw*k/(n-1)-22)),H-3);}
 series.forEach(s=>{g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2;if(opt.bars){const bw=Math.max(1,pw/n-1);s.v.forEach((x,i)=>{if(x==null)return;const h=ph*(x-lo)/(hi-lo);g.fillRect(L+pw*i/n,T+ph-h,bw,h);});}else{g.beginPath();let st=false;s.v.forEach((x,i)=>{if(x==null){st=false;return}const X=L+pw*i/(n-1),Y=T+ph-ph*(x-lo)/(hi-lo);if(!st){g.moveTo(X,Y);st=true}else g.lineTo(X,Y)});g.stroke();}});}
 
 function tideFt(ev,t){for(let i=0;i<ev.length-1;i++){if(t>=ev[i].t&&t<ev[i+1].t){const f=(t-ev[i].t)/(ev[i+1].t-ev[i].t);return ev[i].ft+(ev[i+1].ft-ev[i].ft)*(1-Math.cos(Math.PI*f))/2;}}return null;}
@@ -101,7 +102,9 @@ g.globalAlpha=1;const dv=c.wind_dir_avg;if(dv!=null){const [tx,ty]=P(dv,R-6),[bx
 g.strokeStyle='#ffd24c';g.fillStyle='#ffd24c';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(bx,by);g.stroke();g.beginPath();g.moveTo(tx,ty);g.lineTo(ax,ay);g.lineTo(ex,ey);g.closePath();g.fill();
 g.fillStyle=fg;g.beginPath();g.arc(cx,cy,3,0,7);g.fill();g.textAlign='left';g.font='bold 16px system-ui';g.fillText(c.wind_dir_name+' '+Math.round(dv)+'\u00B0',4,H-34);g.font='11px system-ui';g.fillStyle=col;g.fillText('wind from, 2 min avg',4,H-16);g.textAlign='center';}
 if(c.wind_dir!=null){const [x,y]=P(c.wind_dir,R-2);g.fillStyle='#fff';g.strokeStyle='#14202b';g.lineWidth=1.5;g.beginPath();g.arc(x,y,4,0,7);g.fill();g.stroke();}}
-function charts(){tides();rose();if(!hist)return;const u=U(),A=k=>hist[k].map(x=>x==null?null:x);
+function waves(){if(!pm||!pm.p)return;const p=pm.p,W=60,v=p.map((x,i)=>{const a=Math.max(0,i-W+1),k=p.slice(a,i+1);return i<10?null:x-k.reduce((s,y)=>s+y,0)/k.length;});
+chart('c9',[{v:v.map(x=>x==null?null:imp?x*0.02953:x),c:'#4cd0c0'}],{d:imp?3:2,min:imp?0.006:0.2,step:60});$('c9m').textContent=U().p;}
+function charts(){tides();rose();if(!hist)return;waves();const u=U(),A=k=>hist[k].map(x=>x==null?null:x);
 const m=(id,a,b)=>$(id).textContent=a;
 chart('c1',[{v:A('t').map(cv.t),c:'#ff8a4c'}],{d:0,min:4});m('c1m',u.t);
 chart('c2',[{v:A('rh'),c:'#4cc2ff'}],{d:0,min:10});m('c2m','%');
@@ -111,6 +114,7 @@ chart('c5',[{v:A('rain').map(cv.r),c:'#4c8dff'}],{d:imp?2:1,min:imp?0.04:1,zero:
 chart('c6',[{v:A('uvi'),c:'#ff9a3c'}],{d:1,min:2,zero:true});}
 async function poll(){try{const r=await fetch('/api/current');cur=await r.json();render();charts();}catch(e){$('dot').className='dot';$('st').textContent='No connection';}}
 async function loadHist(){try{const r=await fetch('/api/history');hist=await r.json();charts();}catch(e){}}
+async function loadPm(){try{const r=await fetch('/api/pressure');pm=await r.json();charts();}catch(e){}}
 $('u').onclick=()=>{imp=!imp;localStorage.setItem('imp',imp?'1':'0');render();charts();};
-addEventListener('resize',charts);poll();loadHist();setInterval(poll,2000);setInterval(loadHist,60000);
+addEventListener('resize',charts);poll();loadHist();loadPm();setInterval(loadPm,60000);setInterval(poll,2000);setInterval(loadHist,60000);
 </script></body></html>)rawliteral";

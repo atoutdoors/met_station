@@ -57,3 +57,6 @@ JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
 - Print every part as a test fit before trusting the dimensions.
 
 See `docs/Weather_station_build_12-19-26.pdf` for the full manual, parts list and bring-up checklist.
+
+## Pressure waves
+The board keeps the last 24 h of 1-minute mean pressure in RAM (resets on reboot) and shows a "Pressure waves" chart on the dashboard (pressure minus its 1 h average). Raw data: `/api/pressure`. Long-term logging is left for the display's SD card.
