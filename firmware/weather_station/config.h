@@ -40,7 +40,7 @@
 #define VANE_PULLUP_OHMS   10000.0f
 #define VANE_PARALLEL_OHMS 30000.0f
 #define VANE_VCC_MV        3300.0f
-#define VANE_OFFSET_DEG    0.0f     // add if the vane is not pointed north when mounted
+#define VANE_OFFSET_DEG    180.0f   // vane mounted 180 degrees from north; add/subtract if it is off by another amount
 
 // ---- Sensor calibration ----
 #define ANEMO_KMH_PER_HZ   2.4f     // SEN-15901: 1 closure per second = 2.4 km/h
