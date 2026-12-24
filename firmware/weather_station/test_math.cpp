@@ -12,7 +12,7 @@ int main(){
     // survive +-10 mV of ADC error (closest pair is 28 mV apart)
     assert(vaneIndex(vaneResistance(mv+10,3300,10000,30000))==i && vaneIndex(vaneResistance(mv-10,3300,10000,30000))==i);
   }
-  
+  for(int i=0;i<16;i++){ float mv=vaneExpectedMv(i,3300,10000,30000); assert(vaneIndexMv(mv,3300,10000,30000)==i); assert(vaneIndexMv(mv+12,3300,10000,30000)==i && vaneIndexMv(mv-12,3300,10000,30000)==i); }
   assert(fabsf(hzToMs(1,2.4f)-0.6667f)<0.001f);
   assert(fabsf(dewPointC(20,50)-9.27f)<0.1f);
   assert(fabsf(feelsLikeC(32,70,2)-41.0f)<2.0f);      // heat index ~ 41C at 90F 70%

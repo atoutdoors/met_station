@@ -90,20 +90,36 @@ bool fetchTides() {
 uint32_t minuteNow() { return millis() / 60000UL; }
 bool timeValid() { return time(nullptr) > 1700000000; }
 
+int vaneIdx = 0, vaneRawIdx = 0, vaneSecond = 0;
+static float medianMv(int n) {            // median of n readings: ignores the spikes that Wi-Fi bursts put on the ADC
+  float v[64];
+  for (int i = 0; i < n; i++) { v[i] = analogReadMilliVolts(PIN_VANE); delayMicroseconds(150); }
+  for (int i = 1; i < n; i++) { float x = v[i]; int j = i - 1; while (j >= 0 && v[j] > x) { v[j + 1] = v[j]; j--; } v[j + 1] = x; }
+  float s = 0; int lo = n / 4, hi = n - n / 4;           // average of the middle half
+  for (int i = lo; i < hi; i++) s += v[i];
+  return s / (hi - lo);
+}
 float readVane() {
   // Low voltages (the 0.7 to 1 kohm vane positions give only 200 to 300 mV) are inaccurate in the 11 dB range,
   // so measure first in the 0 dB range (0 to about 750 mV) and fall back to 11 dB for higher readings.
-  uint32_t s = 0;
   analogSetPinAttenuation(PIN_VANE, ADC_0db); analogReadMilliVolts(PIN_VANE);   // first read after a range change is discarded
-  for (int i = 0; i < 32; i++) { s += analogReadMilliVolts(PIN_VANE); delayMicroseconds(200); }
-  vaneMv = s / 32.0f;
+  vaneMv = medianMv(64);
   if (vaneMv > 650.0f) {
-    analogSetPinAttenuation(PIN_VANE, ADC_11db); analogReadMilliVolts(PIN_VANE); s = 0;
-    for (int i = 0; i < 32; i++) { s += analogReadMilliVolts(PIN_VANE); delayMicroseconds(200); }
-    vaneMv = s / 32.0f;
+    analogSetPinAttenuation(PIN_VANE, ADC_11db); analogReadMilliVolts(PIN_VANE);
+    vaneMv = medianMv(64);
   }
   vaneOhm = wx::vaneResistance(vaneMv, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS);
-  return wx::vaneDegrees(vaneOhm, VANE_OFFSET_DEG);
+  int idx = wx::vaneIndexMv(vaneMv, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS);
+  // a new position must be seen twice in a row before it is accepted
+  static int pending = -1;
+  vaneRawIdx = idx;
+  if (idx == vaneIdx) pending = -1;
+  else if (idx == pending) { vaneIdx = idx; pending = -1; }
+  else pending = idx;
+  float d = vaneIdx * 22.5f + VANE_OFFSET_DEG;
+  while (d >= 360) d -= 360;
+  while (d < 0) d += 360;
+  return d;
 }
 
 void readFastSensors() {
@@ -207,7 +223,7 @@ void handleHistory() {
   s += "}"; sendJson(s);
 }
 void handleDebug() {   // for checking the vane and wiring
-  String s = "{"; jnum(s, "vane_mv", vaneMv, 0); jnum(s, "vane_ohm", vaneOhm, 0); jnum(s, "vane_deg", vaneDeg, 1);
+  String s = "{"; jnum(s, "vane_mv", vaneMv, 0); jnum(s, "vane_ohm", vaneOhm, 0); jnum(s, "vane_deg", vaneDeg, 1); jnum(s, "vane_raw_idx", (float)vaneRawIdx, 0); jnum(s, "vane_expect_mv", wx::vaneExpectedMv(vaneRawIdx, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS), 0);
   jnum(s, "anemo_edges", (float)anemoEdgesRaw, 0); jnum(s, "rain_edges", (float)rainEdgesRaw, 0);
   jnum(s, "anemo_pin", digitalRead(PIN_ANEMO), 0); jnum(s, "rain_pin", digitalRead(PIN_RAIN), 0);   // 1 = idle (pulled up), 0 = switch closed
   s += "\"heap\":" + String(ESP.getFreeHeap()) + ",\"time_valid\":" + String(timeValid() ? 1 : 0) + "}"; sendJson(s);

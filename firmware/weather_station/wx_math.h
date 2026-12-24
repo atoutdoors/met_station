@@ -30,6 +30,21 @@ inline int vaneIndex(float ohms) {
   }
   return best;
 }
+// Expected pin voltage for each vane position with this board (pull-up rpull, optional parallel resistor rpar)
+inline float vaneExpectedMv(int i, float vcc_mv, float rpull, float rpar) {
+  float r = VANE_OHMS[i];
+  if (rpar > 0) r = r * rpar / (r + rpar);
+  return vcc_mv * r / (r + rpull);
+}
+// Closest position compared in millivolts (the ADC error is roughly constant in mV, so this is the fair comparison)
+inline int vaneIndexMv(float mv, float vcc_mv, float rpull, float rpar) {
+  int best = 0; float bd = 1e9f;
+  for (int i = 0; i < 16; i++) {
+    float d = fabsf(mv - vaneExpectedMv(i, vcc_mv, rpull, rpar));
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
 inline float vaneDegrees(float ohms, float offset) {
   float d = vaneIndex(ohms) * 22.5f + offset;
   while (d >= 360) d -= 360;
