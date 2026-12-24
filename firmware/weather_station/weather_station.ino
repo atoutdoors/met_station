@@ -206,7 +206,15 @@ void handleDebug() {   // for checking the vane and wiring
 
 // ---------------- setup / loop ----------------
 void connectWifi() {
-  WiFi.mode(WIFI_STA); WiFi.setHostname(HOSTNAME); WiFi.setAutoReconnect(true); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.onEvent([](arduino_event_id_t ev, arduino_event_info_t info) {   // say why Wi-Fi drops (reason 2/15 = password, 201 = AP not found, 200/205 = weak signal)
+    if (ev == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) { Serial.print("Wi-Fi lost, reason "); Serial.println(info.wifi_sta_disconnected.reason); }
+    if (ev == ARDUINO_EVENT_WIFI_STA_GOT_IP) { Serial.print("Wi-Fi up, RSSI "); Serial.println(WiFi.RSSI()); }
+  });
+  WiFi.mode(WIFI_STA); WiFi.setHostname(HOSTNAME); WiFi.setAutoReconnect(true);
+  WiFi.setSleep(false);                                   // modem sleep makes the link flaky on a weak signal
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);                    // maximum transmit power
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);   // pick the strongest access point (mesh)
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(250);
 }
 
