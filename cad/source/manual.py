@@ -188,6 +188,7 @@ s+=bl(['<b>Fitting the board:</b> back the bolt out and retract the sliding jaw.
 # ---- build progress ----
 s+=[PageBreak(),Paragraph('Build progress, Dec 22, 2026',H),
 Paragraph('Photos from the bench. The mast hardware, the shield and its clamp are printed and the board is built. The notes under each photo are only what the photo shows. <b>Test results so far:</b> all sensors work and read on the dashboard: temperature, humidity, pressure, wind speed, rain, wind direction, and UV and light. The board also runs from the 12 V input. The UV housing v4 and the perfboard vise are printed and fit well.',P),
+Paragraph('<b>Conformal coating.</b> The SHT41 board and the UV (LTR390) board are coated with silicone conformal coating. The sensor chips themselves are left uncoated so their sensing openings stay clear.',P),
 Image('photos/mast.jpg',width=250,height=250*2016/1512),
 Paragraph('<b>Mast assembled on the bench.</b> The anemometer and vane are on top, the rain gauge is on its arm, and the box with its white mounting plate is clamped to the mast. The cables are loose and need tying down. The shield is not mounted yet.',P),
 Image('photos/shield.jpg',width=250,height=250*2016/1512),
