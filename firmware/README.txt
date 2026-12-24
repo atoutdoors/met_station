@@ -30,3 +30,5 @@ Calibration checks after install
 Notes
 - 24 h history is held in RAM and is lost on reboot. The rain total and daily rain are saved to flash.
 - Not compiled or run on hardware: the pure math in wx_math.h has a host test (test_math.cpp), the rest is untested.
+
+Wind vane calibration: open http://weatherstation.local/vane (user admin, password = OTA_PASSWORD). Point the vane at each of the 16 compass directions with your phone compass and tap that direction's button. After all 16 are recorded the station uses your measured voltages instead of the default table. Stored in flash, kept across firmware updates.

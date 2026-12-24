@@ -91,6 +91,12 @@ uint32_t minuteNow() { return millis() / 60000UL; }
 bool timeValid() { return time(nullptr) > 1700000000; }
 
 int vaneIdx = 0, vaneRawIdx = 0, vaneSecond = 0;
+float vaneCal[16] = {0}; bool vaneCalOk = false;   // measured pin voltage for each compass direction (set on the /vane page)
+static int calIndex(float mv) {
+  int best = 0; float bd = 1e9f;
+  for (int i = 0; i < 16; i++) { float d = fabsf(mv - vaneCal[i]); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
 static float medianMv(int n) {            // median of n readings: ignores the spikes that Wi-Fi bursts put on the ADC
   float v[64];
   for (int i = 0; i < n; i++) { v[i] = analogReadMilliVolts(PIN_VANE); delayMicroseconds(150); }
@@ -109,14 +115,14 @@ float readVane() {
     vaneMv = medianMv(64);
   }
   vaneOhm = wx::vaneResistance(vaneMv, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS);
-  int idx = wx::vaneIndexMv(vaneMv, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS);
+  int idx = vaneCalOk ? calIndex(vaneMv) : wx::vaneIndexMv(vaneMv, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS);
   // a new position must be seen twice in a row before it is accepted
   static int pending = -1;
   vaneRawIdx = idx;
   if (idx == vaneIdx) pending = -1;
   else if (idx == pending) { vaneIdx = idx; pending = -1; }
   else pending = idx;
-  float d = vaneIdx * 22.5f + VANE_OFFSET_DEG;
+  float d = vaneIdx * 22.5f + (vaneCalOk ? 0.0f : VANE_OFFSET_DEG);
   while (d >= 360) d -= 360;
   while (d < 0) d += 360;
   return d;
@@ -244,6 +250,41 @@ void loadWifiCreds() {
   }
 }
 String htmlEsc(String t) { t.replace("&", "&amp;"); t.replace("<", "&lt;"); t.replace("\"", "&quot;"); return t; }
+
+static const char VANE_HTML[] PROGMEM = R"HTML(<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>Vane calibration</title>
+<style>body{font:16px system-ui;margin:12px;background:#111;color:#eee}button{font:inherit;padding:10px;margin:3px;border-radius:8px;border:1px solid #555;background:#222;color:#eee;min-width:96px}
+.cur{border-color:#4cf;background:#123}.big{font-size:34px;margin:6px 0}small{color:#999}</style></head><body>
+<h2>Wind vane calibration</h2>
+<p>Point the vane at each direction (use your phone compass, true north), wait a second, then tap that direction's button. Do all 16.</p>
+<div class=big><span id=mv>-</span> mV</div><div id=st></div><div id=g></div>
+<p><button onclick="rs()">Reset to default</button></p><small>Direction names are where the wind comes from, i.e. where the vane points.</small>
+<script>
+var N=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"],cal=[],ok=0,idx=-1;
+function draw(){var h="";for(var i=0;i<16;i++)h+="<button id=b"+i+" onclick='rec("+i+")'"+(i==idx?" class=cur":"")+">"+N[i]+"<br><small>"+(cal[i]?Math.round(cal[i])+" mV":"not set")+"</small></button>";document.getElementById("g").innerHTML=h}
+function poll(){fetch("/vane/cal").then(r=>r.json()).then(j=>{cal=j.cal;ok=j.ok;idx=j.idx;document.getElementById("mv").textContent=Math.round(j.mv);
+var n=cal.filter(x=>x>0).length;document.getElementById("st").textContent=ok?"Calibration active (all 16 recorded).":n+" of 16 recorded. Using default table until all 16 are done.";draw()}).catch(e=>{})}
+function rec(i){fetch("/vane/rec?i="+i,{method:"POST"}).then(poll)}
+function rs(){if(confirm("Reset?"))fetch("/vane/reset",{method:"POST"}).then(poll)}
+setInterval(poll,700);poll();
+</script></body></html>)HTML";
+void saveVaneCal() { prefs.putBytes("vcal", vaneCal, sizeof(vaneCal)); }
+void updateVaneCalOk() { vaneCalOk = true; for (int i = 0; i < 16; i++) if (vaneCal[i] <= 0) vaneCalOk = false; }
+void handleVanePage() { if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication(); server.send_P(200, "text/html", VANE_HTML); }
+void handleVaneCal() {
+  if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication();
+  String s = "{\"mv\":" + String(vaneMv, 0) + ",\"idx\":" + String(vaneCalOk ? vaneRawIdx : -1) + ",\"ok\":" + String(vaneCalOk ? 1 : 0) + ",\"cal\":[";
+  for (int i = 0; i < 16; i++) { s += String(vaneCal[i], 0); if (i < 15) s += ","; }
+  s += "]}"; sendJson(s);
+}
+void handleVaneRec() {
+  if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication();
+  int i = server.arg("i").toInt(); if (i < 0 || i > 15) return server.send(400, "text/plain", "bad index");
+  vaneCal[i] = vaneMv; updateVaneCalOk(); saveVaneCal(); sendJson("{}");
+}
+void handleVaneReset() {
+  if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication();
+  for (int i = 0; i < 16; i++) vaneCal[i] = 0; vaneCalOk = false; saveVaneCal(); sendJson("{}");
+}
 void handleWifiForm() {
   if (!server.authenticate("admin", OTA_PASSWORD)) return server.requestAuthentication();   // user: admin, password: OTA_PASSWORD from config.h
   String h = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:system-ui;max-width:420px;margin:2em auto;padding:0 1em'>"
@@ -285,6 +326,7 @@ void setup() {
   okLtr = ltr.begin();
   Serial.printf("SHT41 %s, BMP580 %s, LTR390 %s\n", okSht ? "ok" : "MISSING", okBmp ? "ok" : "MISSING", okLtr ? "ok" : "MISSING");
   prefs.begin("wx", false);
+  if (prefs.getBytesLength("vcal") == sizeof(vaneCal)) { prefs.getBytes("vcal", vaneCal, sizeof(vaneCal)); updateVaneCalOk(); }
   rainTotalTips = prefs.getUInt("tot", 0); rainDayTips = prefs.getUInt("day", 0); dayOfYear = prefs.getInt("yd", -1);
   attachInterrupt(digitalPinToInterrupt(PIN_ANEMO), isrAnemo, FALLING);
   attachInterrupt(digitalPinToInterrupt(PIN_RAIN), isrRain, FALLING);
@@ -297,6 +339,8 @@ void setup() {
   server.on("/api/current", []() { sendJson(currentJson()); });
   server.on("/api/history", handleHistory);
   server.on("/api/debug", handleDebug);
+  server.on("/vane", HTTP_GET, handleVanePage); server.on("/vane/cal", HTTP_GET, handleVaneCal);
+  server.on("/vane/rec", HTTP_POST, handleVaneRec); server.on("/vane/reset", HTTP_POST, handleVaneReset);
   server.on("/wifi", HTTP_GET, handleWifiForm); server.on("/wifi", HTTP_POST, handleWifiSave);
   server.begin();
   Serial.print("Dashboard: http://"); Serial.print(WiFi.localIP()); Serial.println("  or  http://" HOSTNAME ".local");
