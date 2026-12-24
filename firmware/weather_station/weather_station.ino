@@ -41,8 +41,9 @@ wx::RainTracker rain;
 
 volatile uint32_t anemoCount = 0, rainCount = 0;
 volatile uint32_t lastAnemoUs = 0, lastRainUs = 0;
-void IRAM_ATTR isrAnemo() { uint32_t n = micros(); if (n - lastAnemoUs > 3000) { anemoCount++; lastAnemoUs = n; } }
-void IRAM_ATTR isrRain()  { uint32_t n = micros(); if (n - lastRainUs > 50000) { rainCount++;  lastRainUs = n; } }
+volatile uint32_t anemoEdgesRaw = 0, rainEdgesRaw = 0;   // never reset; for /api/debug
+void IRAM_ATTR isrAnemo() { anemoEdgesRaw++; uint32_t n = micros(); if (n - lastAnemoUs > 3000) { anemoCount++; lastAnemoUs = n; } }
+void IRAM_ATTR isrRain()  { rainEdgesRaw++; uint32_t n = micros(); if (n - lastRainUs > 50000) { rainCount++;  lastRainUs = n; } }
 
 float tC = NAN, rh = NAN, bmpT = NAN, pStn = NAN, uvi = NAN, lux = NAN;
 float windNow = 0, vaneDeg = 0, vaneMv = 0, vaneOhm = 0;
@@ -198,7 +199,8 @@ void handleHistory() {
 }
 void handleDebug() {   // for checking the vane and wiring
   String s = "{"; jnum(s, "vane_mv", vaneMv, 0); jnum(s, "vane_ohm", vaneOhm, 0); jnum(s, "vane_deg", vaneDeg, 1);
-  jnum(s, "anemo_pulses", (float)anemoCount, 0); jnum(s, "rain_pulses", (float)rainCount, 0);
+  jnum(s, "anemo_edges", (float)anemoEdgesRaw, 0); jnum(s, "rain_edges", (float)rainEdgesRaw, 0);
+  jnum(s, "anemo_pin", digitalRead(PIN_ANEMO), 0); jnum(s, "rain_pin", digitalRead(PIN_RAIN), 0);   // 1 = idle (pulled up), 0 = switch closed
   s += "\"heap\":" + String(ESP.getFreeHeap()) + ",\"time_valid\":" + String(timeValid() ? 1 : 0) + "}"; sendJson(s);
 }
 
@@ -210,7 +212,7 @@ void connectWifi() {
 
 void setup() {
   Serial.begin(115200); delay(300);
-  pinMode(PIN_ANEMO, INPUT); pinMode(PIN_RAIN, INPUT);   // external 10k pull-ups on the board
+  pinMode(PIN_ANEMO, INPUT_PULLUP); pinMode(PIN_RAIN, INPUT_PULLUP);   // board has 10k pull-ups; the internal ones are a backup
   analogSetAttenuation(ADC_11db); analogReadResolution(12);
   Wire.begin(); Wire.setClock(100000); Wire.setTimeOut(50);   // 100 kHz: long cable to the shield
   okSht = sht4.begin(); if (okSht) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
