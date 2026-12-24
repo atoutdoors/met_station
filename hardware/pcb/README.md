@@ -22,7 +22,7 @@ Check PCBWay's online Gerber viewer before paying: the board outline, three #4-4
 ## Design
 - Rules: tracks 0.3 mm (power 0.4 mm), clearance 0.2 mm or more, annular ring 0.4 mm or more, ground pour on both layers with thermal reliefs, only 2 vias.
 - Checked in software: no shorts, every net fully connected, spacing and board-edge clearance.
-- Three screw terminals (TB1 vane, TB2 wind, TB3 rain) replace the old solder pads. J1 is the 12 V terminal. J2 is the I2C header (3V3, GND, SDA, SCL).
+- Three screw terminals (TB1 vane, TB2 wind, TB3 rain) replace the old solder pads. J1 is the 12 V terminal. J2 and J3 are two parallel I2C ports for the sensors' own JST SH 4-pin (Qwiic / STEMMA QT) cables, pin order GND, 3V3, SDA, SCL. They are surface-mount parts on the top side (hand-solderable). The footprint is drawn from the usual JST SH land pattern, not copied from a CAD library, so check it against the JST drawing and check the cable with a meter before connecting any sensor. The capacitor values are printed on the silkscreen next to each capacitor.
 - The XIAO plugs into two 1x7 female headers, 17.78 mm apart. The USB-C end faces the bottom edge.
 - Three #4-40 clearance holes (3.3 mm) for mounting.
 - D2 now sits 7.62 mm apart (the perfboard had 5.08 mm) so a 1N5819 fits flat.

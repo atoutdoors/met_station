@@ -3,7 +3,9 @@ U = 2.54
 BW, BH = 70.0, 50.0
 OX = (BW - 26 * U) / 2.0      # lattice (0,0) in board mm
 OY = 1.5
-def xy(g): return (OX + g[0] * U, OY + g[1] * U)
+def xy(g):
+    if len(g) == 3: return (g[0], g[1])      # absolute mm (connector escape vias)
+    return (OX + g[0] * U, OY + g[1] * U)
 
 # pad specs: (shape, size, drill)
 RES  = ('c', 1.8, 0.9); DIO = ('c', 1.8, 0.9); D41 = ('c', 2.0, 1.2); D15 = ('c', 2.4, 1.3)
@@ -30,7 +32,23 @@ add('R9', '10k', 'axial 7.62', {'A': (11, 17), 'B': (14, 17)}, RES, body=(11.6, 
 L = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6']; R = ['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7']
 xp = {n: (16, 17 - i) for i, n in enumerate(L)}; xp.update({n: (23, 17 - i) for i, n in enumerate(R)})
 add('U2', 'XIAO ESP32-C3', '2 x 1x7 socket 2.54, 17.78 apart', xp, HDR, sq=['D0'], body=(15.4, 10.4, 23.6, 19.0))
-add('J2', 'I2C out', 'header 1x4 2.54', {'3V3': (17, 9), 'GND': (18, 9), 'SDA': (19, 9), 'SCL': (20, 9)}, HDR, sq=['3V3'], body=(16.5, 8.5, 20.5, 9.5))
+# I2C: two JST SH 4-pin (1.0 mm, Qwiic / STEMMA QT) top-entry SMD headers, J2 and J3 in parallel.
+# Pin order on the Qwiic cable: 1 GND (black), 2 3V3 (red), 3 SDA (blue), 4 SCL (yellow).
+# Each signal land is a top-layer rectangle with a stub to an escape via on the 0.635 mm routing grid; the via is the routed "pin".
+SG = U / 4.0
+VIAP = ('c', 0.8, 0.4)
+CONN = {'J2': dict(cx=45.9, cy=24.6, vx=[44.45, 45.72, 46.99, 48.26]), 'J3': dict(cx=53.0, cy=24.6, vx=[51.435, 52.705, 53.975, 55.245])}
+VIA_Y = 46 * SG                      # 29.21
+PN = ['GND', '3V3', 'SDA', 'SCL']
+FIXED = []                           # (net or None, a, b, width, is_land)  top layer copper that is not routed
+for ref, c in CONN.items():
+    add(ref, 'I2C (Qwiic)', 'JST BM04B-SRSS-TB 1.0 mm SMD', {pn: (vx, VIA_Y, 'mm') for pn, vx in zip(PN, c['vx'])}, VIAP)
+    for i, (pn, vx) in enumerate(zip(PN, c['vx'])):
+        px = c['cx'] + (i - 1.5) * 1.0; py = c['cy'] + 2.3
+        FIXED.append((f'{ref}.{pn}', (px, py - 0.5), (px, py + 0.5), 0.6, True))            # 0.6 x 1.6 land (round ends)
+        FIXED.append((f'{ref}.{pn}', (px, py + 0.5), (px, py + 0.75), 0.3, False))
+        FIXED.append((f'{ref}.{pn}', (px, py + 0.75), (vx, VIA_Y), 0.3, False))
+    for s in (-1, 1): FIXED.append((None, (c['cx'] + s * 2.8, c['cy'] - 0.1), (c['cx'] + s * 2.8, c['cy'] + 0.7), 1.2, True))   # mounting tabs 1.2 x 1.8
 add('J1', '12 V in', 'Phoenix 1935161 2-pos 5.08', {'+': (15, 3), '-': (17, 3)}, TERM, sq=['+'], body=(14.4, 1.2, 18.0, 4.4))
 add('F1', 'RXEF020', 'PTC radial 5.08', {'A': (15, 6), 'B': (17, 6)}, PTC, body=(14.6, 5.4, 17.4, 6.6))
 add('TVS', 'P6KE18A', 'DO-15 10.16', {'K': (19, 8), 'A': (19, 4)}, D15, sq=['K'], body=(18.4, 4.4, 19.6, 7.6))
@@ -52,10 +70,10 @@ for c in chan:
     net(f'PIN{n}', f'R{3+n}.B', f'C{n}.A', f'CLU{n}.A', f'CLD{n}.K', f'U2.{d}')
 nets['NODE1'].append('R7.A')
 net('VANE_A', 'R7.B', 'R8.A'); net('VANE_B', 'R8.B', 'R9.A')
-net('3V3', *[f'R{n}.A' for n in (1, 2, 3)], *[f'CLU{n}.K' for n in (1, 2, 3)], 'U2.3V3', 'C11.A', 'C12.A', 'J2.3V3')
+net('3V3', *[f'R{n}.A' for n in (1, 2, 3)], *[f'CLU{n}.K' for n in (1, 2, 3)], 'U2.3V3', 'C11.A', 'C12.A', 'J2.3V3', 'J3.3V3')
 net('GND', *[f'TB{n}.G' for n in (1, 2, 3)], *[f'C{n}.B' for n in (1, 2, 3)], *[f'CLD{n}.A' for n in (1, 2, 3)], 'R9.B', 'U2.GND',
-    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND')
-net('SDA', 'U2.D4', 'J2.SDA'); net('SCL', 'U2.D5', 'J2.SCL')
+    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND', 'J3.GND')
+net('SDA', 'U2.D4', 'J2.SDA', 'J3.SDA'); net('SCL', 'U2.D5', 'J2.SCL', 'J3.SCL')
 net('12V_RAW', 'J1.+', 'F1.A')
 net('12V_FUSED', 'F1.B', 'TVS.K', 'D1.A')
 net('12V_PROT', 'D1.K', 'C8.A', 'C7.A', 'U1.VIN')

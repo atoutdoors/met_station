@@ -49,7 +49,7 @@ JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
 | D1 (GPIO3) | Wind vane (ADC) |
 | D2 (GPIO4) | Anemometer |
 | D3 (GPIO5) | Rain gauge |
-| D4 (GPIO6) / D5 (GPIO7) | I2C SDA / SCL (header J2) |
+| D4 (GPIO6) / D5 (GPIO7) | I2C SDA / SCL (Qwiic ports J2, J3 on the PCB) |
 
 ## Status
 

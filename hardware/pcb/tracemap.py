@@ -8,7 +8,7 @@ cols={'NODE1':'#e6194b','PIN1':'#f58231','NODE2':'#3cb44b','PIN2':'#911eb4','NOD
 fig,a=plt.subplots(figsize=(21,15)); a.set_facecolor('#f4f4f0')
 a.add_patch(plt.Rectangle((0,0),70,50,fc='#fbfbf7',ec='k',lw=2))
 for t in G['tracks']:
-    c=cols[t['net']]
+    c=cols.get(t['net'],'#bbbbbb')
     a.plot([t['a'][0],t['b'][0]],[t['a'][1],t['b'][1]],color=c,lw=t['w']*9,solid_capstyle='round',ls='-' if t['layer']==0 else (0,(1.2,1.2)),alpha=.95 if t['layer']==0 else .8)
 for v in G['vias']: a.add_patch(Circle((v['x'],v['y']),.55,fc='w',ec=cols[v['net']],lw=2.5))
 for p in G['pads']:

@@ -38,6 +38,14 @@ def build(order, seed=0):
                     px, py = pos(ci + di, cj + dj)
                     if math.hypot(px - x, py - y) < R - 1e-6:
                         for l in (0, 1): mark(l, ci + di, cj + dj, k)
+    from shapely.geometry import LineString
+    for net, a, b, w, land in D.FIXED:
+        k = netid[net.split('.')[0] and next(n for n, ps in D.nets.items() if net in ps)] if net else -2
+        g = LineString([a, b]).buffer(w / 2 + CLR + 0.2)
+        x0, y0, x1, y1 = g.bounds
+        for i in range(int(x0 / S) - 1, int(x1 / S) + 2):
+            for j in range(int(y0 / S) - 1, int(y1 / S) + 2):
+                if g.contains(__import__('shapely.geometry', fromlist=['Point']).Point(*pos(i, j))): mark(0, i, j, k)
     for (hx, hy) in D.HOLES:
         R = D.HOLE_D / 2 + 0.5 + 0.2; ri = int(R / S) + 1; ci, cj = cell(hx, hy)
         for di in range(-ri, ri + 1):

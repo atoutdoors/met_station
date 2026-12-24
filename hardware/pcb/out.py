@@ -87,6 +87,9 @@ def mask_layer(G, l):
         shape, size, drill = D.parts[p['ref']]['pad']; s = size + 2 * MASK_EXP
         if p['pin'] in D.parts[p['ref']]['sq']: g.flash_r(p['x'], p['y'], s, s)
         else: g.flash_c(p['x'], p['y'], s)
+    if l == 0:
+        for t in G['tracks']:
+            if t.get('land'): g.draw(t['a'], t['b'], t['w'] + 2 * MASK_EXP)
     return g
 
 def outline():
@@ -108,7 +111,7 @@ def excellon(path, holes, plated=True):
     open(path, 'w').write("\n".join(out) + "\n")
 
 def silk_layer(items, G):
-    pad_clear = unary_union([p['geom'].buffer(0.25) for p in G['pads']] + [v['geom'].buffer(0.2) for v in G['vias']])
+    pad_clear = unary_union([p['geom'].buffer(0.25) for p in G['pads']] + [v['geom'].buffer(0.2) for v in G['vias']] + [t['geom'].buffer(0.25) for t in G['tracks'] if t.get('land')])
     sg = unary_union(items).difference(pad_clear)
     g = Gbr('s', 'Legend,Top'); g.func = 'Legend,Top'
     g.region(sg)

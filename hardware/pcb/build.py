@@ -38,6 +38,9 @@ def build_geom(tracks, vias, pads):
         # merge collinear continuous segments
         for l, a, b in tl:
             G['tracks'].append(dict(net=n, layer=l, a=a, b=b, w=route.width(n), geom=LineString([a, b]).buffer(route.width(n) / 2, 16)))
+    for net, a, bb, w, land in D.FIXED:
+        n = next((n for n, ps in D.nets.items() if net in ps), None) if net else None
+        G['tracks'].append(dict(net=n, layer=0, a=a, b=bb, w=w, land=land, geom=LineString([a, bb]).buffer(w / 2, 16)))
     for n, vl in vias.items():
         for v in vl: G['vias'].append(dict(net=n, x=v[0], y=v[1], geom=Point(*v).buffer(VIA_D / 2, 24)))
     return G

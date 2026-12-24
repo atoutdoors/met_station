@@ -12,7 +12,8 @@ def draw(side, path, scale=40):
         x,y=g.exterior.xy; a.fill(x,y,color='#1f7a3d',lw=0)
         for i in g.interiors: x,y=i.xy; a.fill(x,y,color='#14572b',lw=0)
     for t in G['tracks']:
-        if t['layer']==l: a.plot([t['a'][0],t['b'][0]],[t['a'][1],t['b'][1]],color='#2fa354',lw=t['w']*scale/100*72/25.4*1.0, solid_capstyle='round')
+        if t['layer']==l and t.get('land'): x,y=t['geom'].exterior.xy; a.fill(x,y,color='#d8c28a',lw=0)
+        elif t['layer']==l: a.plot([t['a'][0],t['b'][0]],[t['a'][1],t['b'][1]],color='#2fa354',lw=t['w']*scale/100*72/25.4*1.0, solid_capstyle='round')
     for p in G['pads']:
         x,y=p['geom'].exterior.xy; a.fill(x,y,color='#d8c28a')
     for v in G['vias']: a.add_patch(Circle((v['x'],v['y']),0.4,color='#d8c28a'))
