@@ -54,8 +54,9 @@ JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
 ## Status
 
 - Built: mast hardware, shield, clamps, electronics board. Firmware compiles and serves the dashboard.
+- Printed and fit-tested: UV housing v4 and the perfboard vise (base v4 with two bolts and the wide-slot jaw) both work well.
 - Working on the bench (23 Dec 2026): all sensors read on the dashboard: temperature, humidity and pressure (SHT41, BMP580), wind speed, rain, wind direction, UV and light (LTR390).
-- Not yet tested: outdoor assembly and calibration (vane north offset, temperature and pressure against a reference), Wi-Fi range from the mast, UV housing v4 fit, perfboard vise.
+- Not yet tested: outdoor assembly and calibration (vane north offset, temperature and pressure against a reference), Wi-Fi range from the mast.
 - The BAT85 clamp diode orientation is inferred; check it against the datasheet.
 - Print every part as a test fit before trusting the dimensions.
 
