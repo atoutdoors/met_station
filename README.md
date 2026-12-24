@@ -57,7 +57,8 @@ JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
 - Printed and fit-tested: UV housing v4 and the perfboard vise (base v4 with two bolts and the wide-slot jaw) both work well.
 - Running from the 12 V input (fuse, TVS, regulator chain) as well as USB.
 - Working on the bench (23 Dec 2026): all sensors read on the dashboard: temperature, humidity and pressure (SHT41, BMP580), wind speed, rain, wind direction, UV and light (LTR390).
-- Not yet tested: outdoor assembly and calibration (vane north offset, temperature and pressure against a reference), Wi-Fi range from the mast.
+- Wind vane calibrated on the mounted station with the /vane page (24 Dec 2026).
+- Not yet tested: temperature and pressure against a reference, Wi-Fi range from the mast.
 - The BAT85 clamp diode orientation is inferred; check it against the datasheet.
 - Print every part as a test fit before trusting the dimensions.
 
