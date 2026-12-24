@@ -27,7 +27,7 @@ footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
 <div class="card"><h2>Rain</h2><div class="big"><span id="rd">--</span><span class="unit" id="ru"></span></div><div class="sub">Today &middot; last hour <span id="rh1">--</span> &middot; rate <span id="rr">--</span></div></div>
 <div class="card"><h2>UV index</h2><div class="big" id="uv">--</div><div class="sub" id="uvs"></div></div>
 <div class="card"><h2>Light</h2><div class="big"><span id="lx">--</span><span class="unit">lux</span></div></div>
-<div class="card chart wide"><h2><span>Wind direction</span><span id="c8m"></span></h2><canvas id="c8" style="height:250px"></canvas></div>
+<div class="card chart wide"><h2><span>Wind direction</span><span id="c8m"></span></h2><canvas id="c8" style="height:250px"></canvas><div class="sub" id="c8p" style="margin-top:6px"></div></div>
 <div class="card chart wide"><h2><span>Temperature</span><span id="c1m"></span></h2><canvas id="c1"></canvas></div>
 <div class="card chart wide"><h2><span>Humidity</span><span id="c2m"></span></h2><canvas id="c2"></canvas></div>
 <div class="card chart wide"><h2><span>Pressure</span><span id="c3m"></span></h2><canvas id="c3"></canvas></div>
@@ -94,9 +94,11 @@ g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;g.font='12px system-ui';g.textAl
 [0.5,1].forEach(f=>{g.globalAlpha=.35;g.beginPath();g.arc(cx,cy,R*f,0,7);g.stroke();});
 for(let i=0;i<16;i++){const a=i*22.5,[x1,y1]=P(a,R),[x2,y2]=P(a,R-(i%4?4:9));g.globalAlpha=.5;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
 g.globalAlpha=1;[['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const [x,y]=P(a,R+13);g.fillStyle=t=='N'?'#ff6b6b':col;g.font='bold 13px system-ui';g.fillText(t,x,y);});
-if(hist&&hist.dir){const bins=new Array(16).fill(0);hist.dir.forEach((v,i)=>{if(v!=null&&hist.wind[i]>0.5)bins[Math.round(v/22.5)%16]++;});const mx=Math.max(...bins);
+if(hist&&hist.dir){const NM=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];const bins=new Array(16).fill(0);let calm=0,tot=0;hist.dir.forEach((v,i)=>{if(v==null||hist.wind[i]==null)return;tot++;if(hist.wind[i]>0.5)bins[Math.round(v/22.5)%16]++;else calm++;});const mx=Math.max(...bins),wn=tot-calm;
 if(mx>0){bins.forEach((b,i)=>{if(!b)return;const r=R*0.92*b/mx,a0=(i*22.5-9)*Math.PI/180-Math.PI/2,a1=(i*22.5+9)*Math.PI/180-Math.PI/2;g.globalAlpha=.55;g.fillStyle='#4cc2ff';g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,r,a0,a1);g.closePath();g.fill();});
-const top=bins.indexOf(mx);$('c8m').textContent='Most common: '+['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][top]+' (24 h)';}}
+const top=bins.indexOf(mx),pc=b=>Math.round(100*b/wn);$('c8m').textContent='Most common: '+NM[top]+' '+pc(mx)+'% (24 h)';
+bins.forEach((b,i)=>{if(pc(b)<5)return;const r=Math.min(R*0.92*b/mx+10,R-6),[x,y]=P(i*22.5,r);g.globalAlpha=1;g.fillStyle=fg;g.font='bold 10px system-ui';g.textAlign='center';g.fillText(pc(b)+'%',x,y+3);});g.textAlign='left';
+$('c8p').textContent=bins.map((b,i)=>[b,i]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]).slice(0,5).map(a=>NM[a[1]]+' '+pc(a[0])+'%').join(' \u00b7 ')+' \u00b7 calm '+Math.round(100*calm/tot)+'%';}}
 g.globalAlpha=1;const dv=c.wind_dir_avg;if(dv!=null){const [tx,ty]=P(dv,R-6),[bx,by]=P(dv,R-24),[ax,ay]=P(dv+10,R-24),[ex,ey]=P(dv-10,R-24);
 g.strokeStyle='#ffd24c';g.fillStyle='#ffd24c';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(bx,by);g.stroke();g.beginPath();g.moveTo(tx,ty);g.lineTo(ax,ay);g.lineTo(ex,ey);g.closePath();g.fill();
 g.fillStyle=fg;g.beginPath();g.arc(cx,cy,3,0,7);g.fill();g.textAlign='left';g.font='bold 16px system-ui';g.fillText(c.wind_dir_name+' '+Math.round(dv)+'\u00B0',4,H-34);g.font='11px system-ui';g.fillStyle=col;g.fillText('wind from, 2 min avg',4,H-16);g.textAlign='center';}
