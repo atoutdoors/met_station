@@ -91,8 +91,17 @@ uint32_t minuteNow() { return millis() / 60000UL; }
 bool timeValid() { return time(nullptr) > 1700000000; }
 
 float readVane() {
-  uint32_t s = 0; for (int i = 0; i < 32; i++) { s += analogReadMilliVolts(PIN_VANE); delayMicroseconds(200); }
+  // Low voltages (the 0.7 to 1 kohm vane positions give only 200 to 300 mV) are inaccurate in the 11 dB range,
+  // so measure first in the 0 dB range (0 to about 750 mV) and fall back to 11 dB for higher readings.
+  uint32_t s = 0;
+  analogSetPinAttenuation(PIN_VANE, ADC_0db); analogReadMilliVolts(PIN_VANE);   // first read after a range change is discarded
+  for (int i = 0; i < 32; i++) { s += analogReadMilliVolts(PIN_VANE); delayMicroseconds(200); }
   vaneMv = s / 32.0f;
+  if (vaneMv > 650.0f) {
+    analogSetPinAttenuation(PIN_VANE, ADC_11db); analogReadMilliVolts(PIN_VANE); s = 0;
+    for (int i = 0; i < 32; i++) { s += analogReadMilliVolts(PIN_VANE); delayMicroseconds(200); }
+    vaneMv = s / 32.0f;
+  }
   vaneOhm = wx::vaneResistance(vaneMv, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS);
   return wx::vaneDegrees(vaneOhm, VANE_OFFSET_DEG);
 }
