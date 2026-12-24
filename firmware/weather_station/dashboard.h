@@ -22,7 +22,7 @@ footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
 <div class="card"><h2>Temperature</h2><div class="big"><span id="t">--</span><span class="unit" id="tu"></span></div><div class="sub">Feels like <span id="fl">--</span> &middot; Dew point <span id="dp">--</span></div></div>
 <div class="card"><h2>Humidity</h2><div class="big"><span id="rh">--</span><span class="unit">%</span></div><div class="sub" id="rhs"></div></div>
 <div class="card"><h2>Pressure</h2><div class="big"><span id="p">--</span><span class="unit" id="pu"></span></div><div class="sub" id="pt">--</div></div>
-<div class="card"><h2>Wind</h2><div class="row"><div><div class="big"><span id="w">--</span><span class="unit" id="wu"></span></div><div class="sub">Gust <span id="g">--</span> &middot; 2 min avg <span id="wa">--</span></div></div>
+<div class="card"><h2>Wind</h2><div class="row"><div><div class="big"><span id="w">--</span><span class="unit" id="wu"></span></div><div class="sub">Gust (1 h) <span id="g">--</span> &middot; 2 min avg <span id="wa">--</span></div></div>
 <svg id="rose" width="64" height="64" viewBox="-32 -32 64 64"><circle r="30" fill="none" stroke="#8da0b3" stroke-opacity=".5"/><text y="-21" font-size="9" text-anchor="middle" fill="#8da0b3">N</text><g id="arrow"><path d="M0-22L6 8L0 3L-6 8Z" fill="#4cc2ff"/></g></svg></div><div class="sub">From <b id="wd">--</b></div></div>
 <div class="card"><h2>Rain</h2><div class="big"><span id="rd">--</span><span class="unit" id="ru"></span></div><div class="sub">Today &middot; last hour <span id="rh1">--</span> &middot; rate <span id="rr">--</span></div></div>
 <div class="card"><h2>UV index</h2><div class="big" id="uv">--</div><div class="sub" id="uvs"></div></div>

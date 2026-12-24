@@ -185,7 +185,7 @@ void savePrefs(bool force) {
 void addHistory() {
   HPoint p; p.t = tC; p.rh = rh;
   p.p = isnan(pStn) ? NAN : wx::seaLevelHpa(pStn, ALTITUDE_M);
-  p.wind = wind.avgSpeed(HISTORY_PERIOD_S); p.gust = wind.gust();
+  p.wind = wind.avgSpeed(HISTORY_PERIOD_S); p.gust = wind.gust(HISTORY_PERIOD_S);   // chart points: peak in each 5 min
   uint32_t tips = rainTotalTips - lastHistTips; lastHistTips = rainTotalTips;
   p.rain = tips * RAIN_MM_PER_TIP; p.uvi = uviMax5; uviMax5 = 0;
   p.dir = wind.avgDir(HISTORY_PERIOD_S);

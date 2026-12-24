@@ -84,36 +84,39 @@ inline float seaLevelHpa(float station_hpa, float alt_m) {
   return station_hpa * powf(1.0f - alt_m / 44330.0f, -5.255f);
 }
 
-// ---------- wind: 1 s samples, 2 min average, 10 min gust ----------
+// ---------- wind: 1 s samples, 2 min average, 1 hour gust ----------
 class WindTracker {
  public:
-  static const int N = 600;
+  static const int NS = 3600;     // speed history: one hour
+  static const int N = 600;       // direction history: ten minutes (NS is a multiple of N)
   void add(float ms, float dirDeg) {
-    spd[i] = ms; dx[i] = ms * sinf(dirDeg * 0.0174533f); dy[i] = ms * cosf(dirDeg * 0.0174533f);
-    lastDir = dirDeg; i = (i + 1) % N; if (n < N) n++;
+    float c = ms * 100.0f; if (c > 65000.0f) c = 65000.0f; if (c < 0) c = 0;
+    spd[i] = (uint16_t)(c + 0.5f); dx[i % N] = ms * sinf(dirDeg * 0.0174533f); dy[i % N] = ms * cosf(dirDeg * 0.0174533f);
+    lastDir = dirDeg; i = (i + 1) % NS; if (n < NS) n++;
   }
   float avgSpeed(int seconds) const {
     int k = seconds < n ? seconds : n; if (!k) return 0; float s = 0;
-    for (int j = 1; j <= k; j++) s += spd[(i - j + N) % N];
-    return s / k;
+    for (int j = 1; j <= k; j++) s += spd[(i - j + NS) % NS];
+    return s / 100.0f / k;
   }
-  float gust() const {            // highest 3 s average in the stored window
-    if (n < 3) return n ? avgSpeed(n) : 0;
+  float gust(int seconds = 3600) const {   // highest 3 s average in the last `seconds` (default: the last hour)
+    int w = seconds < n ? seconds : n;
+    if (w < 3) return w ? avgSpeed(w) : 0;
     float best = 0;
-    for (int j = 1; j <= n - 2; j++) {
-      float s = spd[(i-j+N)%N] + spd[(i-j-1+N)%N] + spd[(i-j-2+N)%N];
-      if (s / 3 > best) best = s / 3;
+    for (int j = 1; j <= w - 2; j++) {
+      float s = spd[(i - j + NS) % NS] + spd[(i - j - 1 + NS) % NS] + spd[(i - j - 2 + NS) % NS];
+      if (s / 300.0f > best) best = s / 300.0f;
     }
     return best;
   }
-  float avgDir(int seconds) const {  // wind-weighted vector average
-    int k = seconds < n ? seconds : n; float sx = 0, sy = 0;
-    for (int j = 1; j <= k; j++) { int q = (i - j + N) % N; sx += dx[q]; sy += dy[q]; }
+  float avgDir(int seconds) const {  // wind-weighted vector average (up to 10 min)
+    int k = seconds < n ? seconds : n; if (k > N) k = N; float sx = 0, sy = 0;
+    for (int j = 1; j <= k; j++) { int q = ((i - j + NS) % NS) % N; sx += dx[q]; sy += dy[q]; }
     if (fabsf(sx) + fabsf(sy) < 0.01f) return lastDir;
     float d = atan2f(sx, sy) * 57.29578f; if (d < 0) d += 360; return d;
   }
  private:
-  float spd[N] = {0}, dx[N] = {0}, dy[N] = {0}; float lastDir = 0; int i = 0, n = 0;
+  uint16_t spd[NS] = {0}; float dx[N] = {0}, dy[N] = {0}; float lastDir = 0; int i = 0, n = 0;
 };
 
 // ---------- rain: per-minute buckets ----------
