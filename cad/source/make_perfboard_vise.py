@@ -39,15 +39,11 @@ def jaw(sign,x_back):
     blk=B(xa,xb,-JY,JY,FL,12.5)
     # cut the down-step so body behind lip is 11.0 high; keep head to 12.5 within 39 of end
     return blk
+SLOT=6.35; SB=ZB-2.0; LB2=SB+SLOT; LT2=LB2+1.5      # both jaws: slot bottom 7.0, top 13.35, lip to 14.85
 # ---------- base ----------
 base=B(-47,XB1,-FY,FY,0,FL)
-fj=B(-47,-E,-JY,JY,FL,12.5)
-# slot: board slot z 9..11 from face inward? we need support below board (z<=9) and lip above (z>=11) over x -E .. -E+DEP
-# jaw block occupies x<-E. Add support + lip protruding inward over the board edge:
-fj=U(fj,B(-E,-E+DEP,-JY,JY,FL,ZB),B(-E,-E+DEP,-JY,JY,LIPB,LIPT))
-# remove material in slot between ZB and LIPB at x<-E? board end face sits at x=-E: slot region x in [-E-0.0,-E+DEP], z ZB..LIPB. Cut slot wall at x=-E is the board stop; fine (solid)
-fj=D(fj,B(-E-0.0,-E+DEP+0.1,-JY-1,JY+1,ZB,LIPB))   # clear slot (leaves wall x<-E as stop)
-# the above cut starts at x=-E, so wall x<-E stays; lip/support protrude into x>-E
+fj=B(-47,-E,-JY,JY,FL,LT2)
+fj=U(fj,B(-E,-E+DEP,-JY,JY,FL,SB),B(-E,-E+DEP,-JY,JY,LB2,LT2))   # wide slot, same as the sliding jaw
 base=U(base,fj)
 # guide walls with lips for slider
 for t in(-1,1):
@@ -73,7 +69,6 @@ for x in(-25,-10,10,25):
     for y in(-21.5,21.5): base=D(base,B(x-2.5,x+2.5,y-1.5,y+1.5,-1,FL+1))
 # ---------- slider ----------
 sl=B(E,E+12,-JY,JY,FL,11.0)
-SLOT=6.35; SB=ZB-2.0; LB2=SB+SLOT; LT2=LB2+1.5      # slot bottom 7.0, top 13.35, lip to 14.85
 sl=U(sl,B(E-DEP,E,-JY,JY,FL,SB),B(E-DEP,E,-JY,JY,LB2,LT2))
 sl=U(sl,B(E,E+4,-JY,JY,11.0,LT2))   # head block full height
 # slot clear between support and lip over board edge x E-DEP..E : between z ZB..LIPB is empty (not added) but wall block x>=E is solid; board end face touches x=E
@@ -83,5 +78,6 @@ sr=sl.copy(); sr.apply_translation([TRAVEL,0,0]); iv=intersection([base,sr],engi
 bd=B(-E,E,-BH/2,BH/2,ZB,ZTOP)
 for n,m in(('base',base),('slider',sl)):
     iv=intersection([m,bd],engine='manifold'); print(n,'vs board',iv.volume if len(iv.vertices) else 0)
-base.export('Perfboard vise base v2.stl'); sl.export('Perfboard vise slider wide slot.stl'); bd.export('bd3.stl')
-bolt=U(Cx(2.0,E+12+0.0-0.0+2,XB1+14,0,AX),B(XB1+14,XB1+16.8,-3.5,3.5,AX-3.2,AX+3.2)); bolt.export('bolt3.stl')
+import os; out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','stl','perfboard_vise')
+base.export(os.path.join(out,'Perfboard_vise_base_v3_both_jaws_wide_slot.stl')); sl.export(os.path.join(out,'Perfboard_vise_slider_wide_slot.stl'))
+

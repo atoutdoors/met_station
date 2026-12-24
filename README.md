@@ -24,7 +24,7 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 | Radiation shield | `shield_v3_base`, `shield_v3_louver1` to `4`, `shield_v3_roof`, `shield_v3_mast_clamp` |
 | UV housing | `UV_housing_with_mast_clamp_v4`, `uv_housing_ring` (`uv_ptfe_plate_ref` is a size reference for cutting the PTFE) |
 | Box clamp and SHT41 bracket | `box_mast_clamp_revK`, `sht41_bracket_revK` |
-| Perfboard vise | `Perfboard_vise_base_v2`, `Perfboard_vise_slider_wide_slot` |
+| Perfboard vise | `Perfboard_vise_base_v3_both_jaws_wide_slot`, `Perfboard_vise_slider_wide_slot` |
 
 ## Firmware quick start
 
@@ -49,7 +49,8 @@ JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
 ## Status
 
 - Built: mast hardware, shield, clamps, electronics board. Firmware compiles and serves the dashboard.
-- Not yet tested: all sensors connected, UV housing v4, perfboard vise, outdoor assembly.
+- Working on the bench: temperature, humidity and pressure (SHT41, BMP580) read on the dashboard.
+- Not yet tested: wind, rain, vane, UV sensor, UV housing v4, perfboard vise, outdoor assembly.
 - The BAT85 clamp diode orientation is inferred; check it against the datasheet.
 - Print every part as a test fit before trusting the dimensions.
 
