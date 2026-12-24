@@ -14,7 +14,7 @@ inline float resistanceFromMv(float mv, float vcc_mv, float rpull) {
   if (mv > vcc_mv - 1) mv = vcc_mv - 1;
   return rpull * mv / (vcc_mv - mv);
 }
-// Remove the parallel resistor (30 k on Rev K) to get the vane's own resistance
+// Remove the parallel resistor (30 k on Rev 1) to get the vane's own resistance
 inline float vaneResistance(float mv, float vcc_mv, float rpull, float rpar) {
   float reff = resistanceFromMv(mv, vcc_mv, rpull);
   if (rpar <= 0) return reff;

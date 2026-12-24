@@ -1,4 +1,4 @@
-// ===== Rev K weather station: settings you edit =====
+// ===== Rev 1 weather station: settings you edit =====
 #pragma once
 
 // ---- Wi-Fi (home network, 2.4 GHz) ----
@@ -24,7 +24,7 @@
 #define TIDE_NAME      "Mattapoisett Harbor, MA"
 #define TIDE_REFRESH_MS  (6UL * 3600UL * 1000UL)   // download new predictions every 6 hours
 
-// ---- Pins (Seeed XIAO ESP32-C3, Rev K wiring) ----
+// ---- Pins (Seeed XIAO ESP32-C3, Rev 1 wiring) ----
 #define PIN_VANE   D1   // wind vane, analog
 #define PIN_ANEMO  D2   // anemometer reed switch
 #define PIN_RAIN   D3   // rain gauge reed switch
@@ -34,7 +34,7 @@
 #define BMP_ADDR   0x47   // BMP580 (0x46 if the address jumper is changed)
 
 // ---- Wind vane ----
-// Rev K: 10 k pull-up to 3.3 V, and a 30 k resistor (3 x 10 k) in parallel with the vane.
+// Rev 1: 10 k pull-up to 3.3 V, and a 30 k resistor (3 x 10 k) in parallel with the vane.
 // If the direction is wrong, open http://weatherstation.local/api/debug and compare vane_ohm
 // with the table in wx_math.h (N should read about 33000).
 #define VANE_PULLUP_OHMS   10000.0f

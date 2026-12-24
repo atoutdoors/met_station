@@ -15,11 +15,11 @@ def tbl(rows,w):
     t=Table([[Paragraph(c,T) for c in r] for r in rows],colWidths=w,repeatRows=1)
     t.setStyle(TableStyle([('GRID',(0,0),(-1,-1),0.4,colors.grey),('BACKGROUND',(0,0),(-1,0),colors.HexColor('#eeeeee')),('VALIGN',(0,0),(-1,-1),'TOP')]))
     return t
-s=[Paragraph('Rev K weather station: build manual',Tt),
+s=[Paragraph('Rev 1 weather station: build manual',Tt),
 Paragraph('Updated Dec 22, 2026 \u00b7 Aidan Thayer',P),Spacer(1,6),
 Paragraph('Summary',H),
-Paragraph('Rev K is a DIY weather station that measures wind speed and direction, rainfall, temperature, humidity, pressure, light and UV index and shows them on a dashboard that any phone on your home Wi-Fi can open. The electronics come from one DigiKey order. Everything exposed to the weather is either a factory-sealed part or a 3D printed part that sheds water. The whole station mounts on one 20 mm \u00d7 580 mm mast.',P),
-Paragraph('This manual describes the current design only. Compared with the first paper it has three changes. The UV and light sensor now lives in its own sealed, mast-mounted housing instead of in the electronics box. The radiation shield is a new, smaller, water-shedding design. And the firmware and dashboard are written: the firmware compiles, the board powers up and the dashboard is served from the station. The electronics board is built, and the shield, mast clamps and box mount are printed and fitted (see Build progress). The UV housing, the board vise and the finished outdoor assembly are still untested, and the sensors are not yet all connected, so check every remaining printed part against the real hardware before you rely on it.',P),
+Paragraph('Rev 1 is a DIY weather station that measures wind speed and direction, rainfall, temperature, humidity, barometric pressure, light and UV index and serves them on a dashboard that any phone or computer on your home Wi-Fi can open. It is the first design that has actually been built, and every sensor has been read and shown on the dashboard on the bench. It runs from a 12 V supply, such as a car battery, and the whole station mounts on one 20 mm \u00d7 580 mm mast.',P),
+Paragraph('A Seeed XIAO ESP32-C3 reads the sensors. A SparkFun SEN-15901 kit provides the anemometer, wind vane and tipping-bucket rain gauge. An SHT41 measures temperature and humidity inside a 3D printed, louvered radiation shield. A BMP580 measures pressure inside the electronics box, and an LTR390 measures light and UV inside its own sealed, PTFE-windowed housing on the mast. The input board takes 12 V through a fuse, a TVS diode and a regulator, and clamps and filters every sensor line. It is built on perfboard, and a PCB version is included for future builds. The firmware serves a live dashboard with a wind compass, 24 hour history and Mattapoisett tides. It also gives you a Wi-Fi setup page, over-the-air updates and a fallback access point. Everything exposed to the weather is a factory-sealed part or a printed part that sheds water. The electronics board, radiation shield, UV housing, board vise, mast clamps and box mount are printed and fitted. Outdoor mounting, wind vane north alignment, calibration and Wi-Fi range from the mast are still to do (see Build progress).',P),
 Paragraph('Design and why it is reliable',H),
 tbl([['Area','Choice','Why it is reliable'],
 ['Main enclosure','Hammond 1554C2GYCL, IP68 polycarbonate, 120 \u00d7 65 \u00d7 40 mm, gasketed lid','Factory gasket and seal. It has no light window, only four glands in the bottom end wall.'],
@@ -60,8 +60,8 @@ tbl([['Group','Files','Notes'],
 ['Radiation shield','shield_v3_base, louver1\u20134, roof, mast_clamp','7 parts; see the shield section'],
 ['UV housing','UV housing with mast clamp v4, uv_housing_ring','Body with mast collar (glands in the floor), and the retaining ring'],
 ['Board vise','Perfboard vise base v4 two bolts, Perfboard vise slider wide slot','Fixed jaw and base, and the sliding jaw (both with a 1/4 in slot)'],
-['Box clamp','box_mast_clamp_revK','Collar plus a flat plate the box screws to'],
-['SHT41 bracket','sht41_bracket_revK','Holds the SHT41 upright on the shield base']],[100,190,178])]
+['Box clamp','box_mast_clamp_rev1','Collar plus a flat plate the box screws to'],
+['SHT41 bracket','sht41_bracket_rev1','Holds the SHT41 upright on the shield base']],[100,190,178])]
 s+=[PageBreak(),Paragraph('Build instructions',H),
 Paragraph('Build and test everything on the bench before anything goes outside. Allow about a day, plus print time.',P)]
 s+=nl(['<b>Print the parts</b> listed above in white PETG: 0.20 mm layers, 4 walls, 20% infill. Print the shield louvers and roof as supplied (flat side down); nothing needs supports.',
@@ -218,7 +218,7 @@ PageBreak(),Paragraph('Input board schematic: power and I2C',H),
 Image('schematic_power.png',width=468,height=468*1499/2166),
 Paragraph('The 12 V enters at J1, passes the fuse, and a TVS to ground clamps spikes. D1 blocks reversed polarity, C7 and C8 smooth the input, and U1 makes 5 V. D2 feeds the XIAO\u2019s 5V pin (so USB can stay connected), and C9 and C10 smooth U1\u2019s output. C11 and C12 decouple the XIAO\u2019s 3V3 output. I2C (D4 and D5) and 3V3 and ground leave the board on one STEMMA QT cable.',P)]
 
-s+=[PageBreak(),Paragraph('Rev K PCB (for future builds)',H),
+s+=[PageBreak(),Paragraph('Rev 1 PCB (for future builds)',H),
 Paragraph('The perfboard above is the first build. For future builds there is a two-layer PCB, 70 \u00d7 50 mm, the same size as the perfboard. It carries the same circuit. The files are in the repository under hardware/pcb (Gerber zip, BOM, netlist, README with the PCBWay order settings).',P),
 Image('preview_top.png',width=468,height=468*50/70),
 Paragraph('<b>Differences from the perfboard.</b> The vane, wind and rain wires land on screw terminals TB1, TB2 and TB3 (SIG and GND marked) instead of solder pads. J1 is the 12 V terminal and J2 the I2C header (3V3, GND, SDA, SCL). The XIAO plugs into two 1x7 female headers with its USB-C end at the bottom edge. D2 sits 7.62 mm apart so it lies flat. Three #4-40 holes (3.3 mm) mount the board.',P),
@@ -226,7 +226,7 @@ Paragraph('<b>Building it.</b> Solder the low parts first: resistors, diodes (ca
 Paragraph('<b>Not yet built.</b> The PCB has been checked in software only. Inspect it in the PCBWay Gerber viewer before ordering, and expect to find small fit issues on the first run (terminal hole size, capacitor spacing).',P)]
 s+=[PageBreak(),Paragraph('Cost',H),
 tbl([['Build','Parts (USD)','Shipping + tariff','Total before tax'],
-['Rev K electronics (21 DigiKey lines plus 2 extra glands and nuts)','150.80','about 9','about 160'],
+['Rev 1 electronics (21 DigiKey lines plus 2 extra glands and nuts)','150.80','about 9','about 160'],
 ['Without the BMP580','142.85','about 9','about 152'],
 ['Optional display unit (see last pages)','about 120 to 125','','']],[240,80,80,68]),
 Paragraph('Shipping assumes USPS Ground Advantage at $4.99 and about $4 tariff. Eleven of the original 21 line prices were confirmed in a live DigiKey cart; the rest (SHT41, BMP580, Hammond box, STEMMA QT cables, 12 V input parts) are estimates. Rods, nuts, screws, PTFE and filament are bought separately and not included.',P),
@@ -242,5 +242,5 @@ ns['s']=s; exec(nxt,ns); s=ns['s']
 class NumCanvasPage:
     pass
 def footer(c,d):
-    c.setFont('Helvetica',8.5); c.setFillGray(0.4); c.drawRightString(letter[0]-72,28,'Rev K build manual \u00b7 %d'%d.page)
+    c.setFont('Helvetica',8.5); c.setFillGray(0.4); c.drawRightString(letter[0]-72,28,'Rev 1 build manual \u00b7 %d'%d.page)
 SimpleDocTemplate('manual.pdf',pagesize=letter,leftMargin=72,rightMargin=72,topMargin=60,bottomMargin=50,title='Weather station build 12/19/26',author='Aidan Thayer').build(s,onFirstPage=footer,onLaterPages=footer)

@@ -1,4 +1,4 @@
-"""Rev K input board: parts, placement and netlist for the PCB (all through-hole, 2 layers, 70 x 50 mm)."""
+"""Rev 1 input board: parts, placement and netlist for the PCB (all through-hole, 2 layers, 70 x 50 mm)."""
 U = 2.54
 BW, BH = 70.0, 50.0
 OX = (BW - 26 * U) / 2.0      # lattice (0,0) in board mm

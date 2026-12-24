@@ -1,4 +1,4 @@
-// Rev K SHT41 side-mount bracket -- sits on top of the sensor tray, board stands upright
+// Rev 1 SHT41 side-mount bracket -- sits on top of the sensor tray, board stands upright
 // Sensor faces +Y (away from the wall). Prints flat on its base, no supports.
 // VERIFY every value marked (verify) against your board and your printed tray before printing.
 

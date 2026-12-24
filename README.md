@@ -1,6 +1,6 @@
 # met_station
 
-Rev K DIY weather station: a Seeed XIAO ESP32-C3, the SparkFun SEN-15901 wind/rain kit,
+Rev 1 DIY weather station: a Seeed XIAO ESP32-C3, the SparkFun SEN-15901 wind/rain kit,
 SHT41 / BMP580 / LTR390 sensors, 3D printed parts, and a dashboard served from the station
 itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 
@@ -17,7 +17,7 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 | `photos/` | Build progress photos |
 | `display_frame/` | Template for the wooden frame of the indoor e-ink display |
 
-## Rev K PCB (future builds)
+## Rev 1 PCB (future builds)
 `hardware/pcb/` has a two-layer PCB with the same circuit as the perfboard (70 x 50 mm, Gerbers for PCBWay, BOM, netlist). Differences: screw terminals for the sensors, D2 spaced wider, three #4-40 mounting holes. Not yet built or tested; the perfboard remains the working build.
 
 ## Printed parts (PETG, Bambu A1 mini bed)
@@ -28,7 +28,7 @@ The shield, clamps and SHT41 bracket print without supports. **The UV housing an
 |---|---|
 | Radiation shield | `shield_v3_base`, `shield_v3_louver1` to `4`, `shield_v3_roof`, `shield_v3_mast_clamp` |
 | UV housing | `UV_housing_with_mast_clamp_v4`, `uv_housing_ring` (`uv_ptfe_plate_ref` is a size reference for cutting the PTFE) |
-| Box clamp and SHT41 bracket | `box_mast_clamp_revK`, `sht41_bracket_revK` |
+| Box clamp and SHT41 bracket | `box_mast_clamp_rev1`, `sht41_bracket_rev1` |
 | Perfboard vise | `Perfboard_vise_base_v4_two_bolts`, `Perfboard_vise_slider_wide_slot` (the taller jaw; fits base v4) and the optional `Perfboard_vise_slider_wide_slot_for_old_base` (only for the first two bases) |
 
 ## Firmware quick start

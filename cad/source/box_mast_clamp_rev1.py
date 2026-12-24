@@ -1,4 +1,4 @@
-# Rev K electronics-box mast clamp: one split collar on the mast with a flat plate (1.5 in) the box screws to.
+# Rev 1 electronics-box mast clamp: one split collar on the mast with a flat plate (1.5 in) the box screws to.
 # Needs: pip install trimesh manifold3d numpy.  Mast axis = Z, box side = +X.
 # Print standing upright (mast axis up) with a brim. VERIFY values marked (verify) before printing.
 import math, trimesh
@@ -52,4 +52,4 @@ for sy in (-1,1):
         cuts+=[ca('x',y,z,screw_d,plate_x-1,plate_x+plate_t+1), hexp(plate_x-0.1,y,z,nut_af,nut_t+0.1)]
 m=difference([m]+cuts,engine='manifold')
 print('watertight',m.is_watertight,'bodies',len(m.split()),'bounds',m.bounds.round(1).tolist())
-m.export('box_mast_clamp_revK.stl')
+m.export('box_mast_clamp_rev1.stl')

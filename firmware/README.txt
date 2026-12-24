@@ -1,4 +1,4 @@
-Rev K weather station firmware (XIAO ESP32-C3)
+Rev 1 weather station firmware (XIAO ESP32-C3)
 
 1. Arduino IDE: add the ESP32 board package (Espressif), choose board "XIAO_ESP32C3".
 2. Library Manager: install Adafruit SHT4x, Adafruit BMP5xx, Adafruit LTR390 (this also pulls in Unified Sensor and BusIO).
@@ -22,7 +22,7 @@ Pages:  /            dashboard (switch units with the button)
 
 Calibration checks after install
 - Wind vane: turn it by hand and watch vane_deg in /api/debug. Rotate it to point at known directions, then set VANE_OFFSET_DEG
-  so N reads 0. If the directions are wrong, vane_ohm should be near 33k for N; check VANE_PULLUP_OHMS / VANE_PARALLEL_OHMS against the board (Rev K: 10 k pull-up, 30 k parallel).
+  so N reads 0. If the directions are wrong, vane_ohm should be near 33k for N; check VANE_PULLUP_OHMS / VANE_PARALLEL_OHMS against the board (Rev 1: 10 k pull-up, 30 k parallel).
 - Anemometer: SEN-15901 gives 1 pulse/s = 2.4 km/h. Spin it and watch anemo_pulses.
 - Rain: tip the bucket by hand; each tip adds 0.2794 mm. The daily total survives resets (saved every 5 min and on change).
 - UV and light: UV_WFAC and ALS_WFAC in config.h correct for the PTFE window (see the manual).

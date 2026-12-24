@@ -117,7 +117,7 @@ def silk_layer(items, G):
 def write_all(G, pours, silk_items):
     if os.path.isdir(OUT): shutil.rmtree(OUT)
     os.makedirs(OUT)
-    N = 'weather_station_input_revK_pcb'
+    N = 'weather_station_input_rev1_pcb'
     copper_layer(G, pours, 0).save(f'{OUT}/{N}-F_Cu.gtl'); copper_layer(G, pours, 1).save(f'{OUT}/{N}-B_Cu.gbl')
     mask_layer(G, 0).save(f'{OUT}/{N}-F_Mask.gts'); mask_layer(G, 1).save(f'{OUT}/{N}-B_Mask.gbs')
     sl, sg = silk_layer(silk_items, G); sl.save(f'{OUT}/{N}-F_Silkscreen.gto')

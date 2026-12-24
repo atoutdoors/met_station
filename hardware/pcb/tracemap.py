@@ -22,5 +22,5 @@ h=[ml.Line2D([],[],color=cols[n],lw=4,label=n+(' (pour)' if n=='GND' else '')) f
 h+= [ml.Line2D([],[],color='k',lw=3,label='solid = top layer'),ml.Line2D([],[],color='k',lw=3,ls=(0,(1.2,1.2)),label='dotted = bottom layer'),ml.Line2D([],[],color='w',marker='o',mec='k',mew=2,ls='',label='via')]
 a.legend(handles=h,loc='upper left',bbox_to_anchor=(1.005,1),fontsize=10,frameon=False)
 a.set_xlim(-1,71); a.set_ylim(51,-1); a.set_aspect('equal'); a.axis('off')
-a.set_title('Rev K input board: trace map (top view, ground is a pour on both layers so it is not drawn as traces)',fontsize=12)
+a.set_title('Rev 1 input board: trace map (top view, ground is a pour on both layers so it is not drawn as traces)',fontsize=12)
 plt.tight_layout(); plt.savefig('trace_map.png',dpi=95); 

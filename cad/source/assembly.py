@@ -22,7 +22,7 @@ BZ0=380
 add(bx(40,65,120,-43,0,BZ0),BOXC,0.35,'box')
 gl=[(-22.5,'12 V'),(-7.5,'wind'),(7.5,'rain'),(22.5,'I2C')]
 for y,_ in gl: add(cz(6.5,10,-43,y,BZ0-10,24),'#222222',1,'gland')
-add(tf(trimesh.load(B+'box_mast_clamp_revK.stl'),[0,0,BZ0+41],rz=180),'#d98a2b',1,'boxclamp')
+add(tf(trimesh.load(B+'box_mast_clamp_rev1.stl'),[0,0,BZ0+41],rz=180),'#d98a2b',1,'boxclamp')
 # UV housing on top of box
 uvb=trimesh.load('uv_housing_clamp.stl'); uvr=trimesh.load('uv_housing_ring.stl')
 uz=BZ0+130
@@ -42,7 +42,7 @@ import math as _m
 for k in range(3):
     a_=_m.radians(k*120); rx,ry=SX+22*_m.cos(a_),22*_m.sin(a_)
     add(cz(1.5,60,rx,ry,SZ-8,16),ROD,1,'rod')
-br=trimesh.load(B+'sht41_bracket_revK.stl')
+br=trimesh.load(B+'sht41_bracket_rev1.stl')
 add(tf(br,[SX,2,SZ]),'#3f8f6b',1,'sht41bracket')
 # kit sensors (approximate)
 add(bx(8,500,8,0,0,560),'#7d7d7d',1,'arm')

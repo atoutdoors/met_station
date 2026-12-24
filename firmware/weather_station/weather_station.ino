@@ -1,5 +1,5 @@
 /*
-  Rev K weather station firmware
+  Rev 1 weather station firmware
   Board:   Seeed XIAO ESP32-C3
   Sensors: SHT41 (0x44, in the radiation shield), BMP580 (0x47, on the main board),
            LTR390 (UV/light, in the sealed UV housing), SparkFun SEN-15901 wind vane,
