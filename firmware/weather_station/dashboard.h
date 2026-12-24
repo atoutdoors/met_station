@@ -40,15 +40,15 @@ footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
 <script>
 const $=id=>document.getElementById(id);
 let imp=localStorage.getItem('imp')!=='0',cur=null,hist=null;
-const U=()=>imp?{t:'\u00B0F',p:'inHg',w:'mph',r:'in'}:{t:'\u00B0C',p:'hPa',w:'m/s',r:'mm'};
-const cv={t:c=>imp?c*1.8+32:c,p:h=>imp?h*0.02953:h,w:m=>imp?m*2.23694:m,r:m=>imp?m/25.4:m};
+const U=()=>imp?{t:'\u00B0F',p:'mb',w:'mph',r:'in'}:{t:'\u00B0C',p:'mb',w:'m/s',r:'mm'};
+const cv={t:c=>imp?c*1.8+32:c,p:h=>h,w:m=>imp?m*2.23694:m,r:m=>imp?m/25.4:m};
 const f=(x,d)=>x==null||isNaN(x)?'--':x.toFixed(d);
 function render(){const u=U();if(!cur)return;const c=cur;
 $('tu').textContent=u.t;$('pu').textContent=u.p;$('wu').textContent=u.w;$('ru').textContent=u.r;
 $('t').textContent=f(cv.t(c.t_c),1);$('fl').textContent=f(cv.t(c.feels_c),0)+u.t;$('dp').textContent=f(cv.t(c.dew_c),0)+u.t;
 $('rh').textContent=f(c.rh,0);$('rhs').textContent=c.rh>=95?'Fog or rain likely':c.rh<30?'Dry air':'';
-$('p').textContent=f(cv.p(c.p_hpa),imp?2:1);
-$('pt').textContent=c.trend_hpa==null?'':(c.trend_hpa>1?'Rising':c.trend_hpa<-1?'Falling':'Steady')+' ('+(c.trend_hpa>0?'+':'')+f(cv.p(c.trend_hpa),imp?2:1)+' in 3 h)';
+$('p').textContent=f(c.p_hpa,1);
+$('pt').textContent=c.trend_hpa==null?'':(c.trend_hpa>1?'Rising':c.trend_hpa<-1?'Falling':'Steady')+' ('+(c.trend_hpa>0?'+':'')+f(c.trend_hpa,1)+' in 3 h)';
 $('w').textContent=f(cv.w(c.wind_avg_ms),1);$('g').textContent=f(cv.w(c.gust_ms),1);$('wa').textContent=f(cv.w(c.wind_avg_ms),1);
 $('wd').textContent=c.wind_dir==null?'--':c.wind_dir_name+' '+Math.round(c.wind_dir_avg)+'\u00B0';
 $('arrow').setAttribute('transform','rotate('+(((c.wind_dir_avg||0)+180)%360)+')');
@@ -105,7 +105,7 @@ function charts(){tides();rose();if(!hist)return;const u=U(),A=k=>hist[k].map(x=
 const m=(id,a,b)=>$(id).textContent=a;
 chart('c1',[{v:A('t').map(cv.t),c:'#ff8a4c'}],{d:0,min:4});m('c1m',u.t);
 chart('c2',[{v:A('rh'),c:'#4cc2ff'}],{d:0,min:10});m('c2m','%');
-chart('c3',[{v:A('p').map(cv.p),c:'#b48cff'}],{d:imp?2:0,min:imp?0.1:3});m('c3m',u.p);
+chart('c3',[{v:A('p').map(cv.p),c:'#b48cff'}],{d:0,min:3});m('c3m',u.p);
 chart('c4',[{v:A('gust').map(cv.w),c:'#ffd24c'},{v:A('wind').map(cv.w),c:'#4cd080'}],{d:0,min:4,zero:true});m('c4m',u.w);
 chart('c5',[{v:A('rain').map(cv.r),c:'#4c8dff'}],{d:imp?2:1,min:imp?0.04:1,zero:true,bars:true});m('c5m',u.r);
 chart('c6',[{v:A('uvi'),c:'#ff9a3c'}],{d:1,min:2,zero:true});}
