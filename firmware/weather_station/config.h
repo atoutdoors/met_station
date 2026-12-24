@@ -54,6 +54,6 @@
 #define ALS_WFAC   1.0f
 
 // ---- Timing ----
-#define SENSOR_PERIOD_MS   2000UL     // temperature, humidity, pressure
+#define SENSOR_PERIOD_MS   1000UL     // temperature, humidity, pressure
 #define LIGHT_PERIOD_MS    5000UL     // UV and light (takes about 0.6 s)
 #define HISTORY_PERIOD_S   300        // one chart point every 5 minutes (288 points = 24 h)

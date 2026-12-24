@@ -112,5 +112,5 @@ chart('c6',[{v:A('uvi'),c:'#ff9a3c'}],{d:1,min:2,zero:true});}
 async function poll(){try{const r=await fetch('/api/current');cur=await r.json();render();charts();}catch(e){$('dot').className='dot';$('st').textContent='No connection';}}
 async function loadHist(){try{const r=await fetch('/api/history');hist=await r.json();charts();}catch(e){}}
 $('u').onclick=()=>{imp=!imp;localStorage.setItem('imp',imp?'1':'0');render();charts();};
-addEventListener('resize',charts);poll();loadHist();setInterval(poll,2000);setInterval(loadHist,60000);
+addEventListener('resize',charts);poll();loadHist();setInterval(poll,1000);setInterval(loadHist,60000);
 </script></body></html>)rawliteral";
