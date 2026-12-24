@@ -220,8 +220,6 @@ void connectWifi() {
     if (ev == ARDUINO_EVENT_WIFI_STA_GOT_IP) { Serial.print("Wi-Fi up, RSSI "); Serial.println(WiFi.RSSI()); }
   });
   WiFi.mode(WIFI_STA); WiFi.setHostname(HOSTNAME); WiFi.setAutoReconnect(true);
-  WiFi.setSleep(false);                                   // modem sleep makes the link flaky on a weak signal
-  WiFi.setTxPower(WIFI_POWER_19_5dBm);                    // maximum transmit power
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);   // pick the strongest access point (mesh)
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(250);
@@ -286,8 +284,8 @@ void loop() {
       if (apOn) { WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA); apOn = false; }
     } else {
       if (!downSince) downSince = now;
-      static uint32_t tRetry = 0;   // auto-reconnect handles short drops; restart the attempt only every 30 s
-      if (now - tRetry > 30000UL) { tRetry = now; WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD); }
+      static uint32_t tRetry = 0;   // auto-reconnect handles drops; only restart the attempt every 2 minutes
+      if (now - tRetry > 120000UL) { tRetry = now; WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD); }
       if (!apOn && now - downSince > 60000UL) { WiFi.mode(WIFI_AP_STA); WiFi.softAP(AP_SSID, AP_PASSWORD); apOn = true; }
     }
   }
