@@ -267,7 +267,8 @@ void loop() {
       if (apOn) { WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA); apOn = false; }
     } else {
       if (!downSince) downSince = now;
-      WiFi.reconnect();
+      static uint32_t tRetry = 0;   // auto-reconnect handles short drops; restart the attempt only every 30 s
+      if (now - tRetry > 30000UL) { tRetry = now; WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD); }
       if (!apOn && now - downSince > 60000UL) { WiFi.mode(WIFI_AP_STA); WiFi.softAP(AP_SSID, AP_PASSWORD); apOn = true; }
     }
   }
