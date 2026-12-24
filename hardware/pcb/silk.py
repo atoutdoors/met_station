@@ -33,6 +33,7 @@ def silk_geom():
     for ref, cc in D.CONN.items():
         cx = cc['cx']
         add(rect(cx - 3.0, 0.3, cx + 3.0, 4.5)); add(text_geom(ref + ' I2C', cx, 2.4, 0.9))
+    add(text_geom('ADS', 44.45, 3.9, 0.8)); add(text_geom('A0', 44.45, 5.2, 0.8))
     for ref, c in D.parts.items():
         if not c['body']: continue
         x0, y0, x1, y1 = mm(ref); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; w, h = x1 - x0, y1 - y0

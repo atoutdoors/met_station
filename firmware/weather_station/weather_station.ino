@@ -105,12 +105,31 @@ static float medianMv(int n) {            // median of n readings: ignores the s
   for (int i = lo; i < hi; i++) s += v[i];
   return s / (hi - lo);
 }
+// Optional ADS1115 (16-bit ADC on the I2C port, address 0x48) wired to the vane node: far more accurate than the ESP32-C3 ADC.
+bool adsPresent = false;
+static bool adsRead(float& mv) {     // single-ended A0, +-4.096 V range, 128 samples/s; returns millivolts
+  Wire.beginTransmission(0x48); Wire.write(0x01); Wire.write(0xC3); Wire.write(0x83);
+  if (Wire.endTransmission() != 0) return false;
+  delay(10);
+  Wire.beginTransmission(0x48); Wire.write(0x00);
+  if (Wire.endTransmission() != 0) return false;
+  if (Wire.requestFrom(0x48, 2) != 2) return false;
+  int16_t raw = (Wire.read() << 8) | Wire.read();
+  mv = raw * 0.125f; return true;
+}
+static bool adsDetect() { Wire.beginTransmission(0x48); return Wire.endTransmission() == 0; }
 float readVane() {
   // Low voltages (the 0.7 to 1 kohm vane positions give only 200 to 300 mV) are inaccurate in the 11 dB range,
   // so measure first in the 0 dB range (0 to about 750 mV) and fall back to 11 dB for higher readings.
-  analogSetPinAttenuation(PIN_VANE, ADC_0db); analogReadMilliVolts(PIN_VANE);   // first read after a range change is discarded
-  vaneMv = medianMv(64);
-  if (vaneMv > 650.0f) {
+  bool useAds = false;
+  if (adsPresent) {                     // average of 8 ADS1115 readings; falls back to the built-in ADC if the chip stops answering
+    float t = 0; int ok = 0, n = 0;
+    for (int i = 0; i < 8; i++) { float m; if (adsRead(m)) { t += m; ok++; } n++; }
+    if (ok >= 6) { vaneMv = t / ok; useAds = true; }
+  }
+  if (!useAds) { analogSetPinAttenuation(PIN_VANE, ADC_0db); analogReadMilliVolts(PIN_VANE); }   // first read after a range change is discarded
+  if (!useAds) vaneMv = medianMv(64);
+  if (!useAds && vaneMv > 650.0f) {
     analogSetPinAttenuation(PIN_VANE, ADC_11db); analogReadMilliVolts(PIN_VANE);
     vaneMv = medianMv(64);
   }
@@ -229,7 +248,7 @@ void handleHistory() {
   s += "}"; sendJson(s);
 }
 void handleDebug() {   // for checking the vane and wiring
-  String s = "{"; jnum(s, "vane_mv", vaneMv, 0); jnum(s, "vane_ohm", vaneOhm, 0); jnum(s, "vane_deg", vaneDeg, 1); jnum(s, "vane_raw_idx", (float)vaneRawIdx, 0); jnum(s, "vane_expect_mv", wx::vaneExpectedMv(vaneRawIdx, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS), 0);
+  String s = "{"; jnum(s, "vane_mv", vaneMv, 0); jnum(s, "vane_ohm", vaneOhm, 0); jnum(s, "vane_deg", vaneDeg, 1); jnum(s, "vane_ads", adsPresent ? 1.0f : 0.0f, 0); jnum(s, "vane_raw_idx", (float)vaneRawIdx, 0); jnum(s, "vane_expect_mv", wx::vaneExpectedMv(vaneRawIdx, VANE_VCC_MV, VANE_PULLUP_OHMS, VANE_PARALLEL_OHMS), 0);
   jnum(s, "anemo_edges", (float)anemoEdgesRaw, 0); jnum(s, "rain_edges", (float)rainEdgesRaw, 0);
   jnum(s, "anemo_pin", digitalRead(PIN_ANEMO), 0); jnum(s, "rain_pin", digitalRead(PIN_RAIN), 0);   // 1 = idle (pulled up), 0 = switch closed
   s += "\"heap\":" + String(ESP.getFreeHeap()) + ",\"time_valid\":" + String(timeValid() ? 1 : 0) + "}"; sendJson(s);
@@ -321,6 +340,7 @@ void setup() {
   pinMode(PIN_ANEMO, INPUT_PULLUP); pinMode(PIN_RAIN, INPUT_PULLUP);   // board has 10k pull-ups; the internal ones are a backup
   analogSetAttenuation(ADC_11db); analogReadResolution(12);
   Wire.begin(); Wire.setClock(100000); Wire.setTimeOut(50);   // 100 kHz: long cable to the shield
+  adsPresent = adsDetect();     // optional ADS1115 for the wind vane (see hardware/pcb README)
   okSht = sht4.begin(); if (okSht) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
   okBmp = bmp5.begin(BMP_ADDR, &Wire);
   okLtr = ltr.begin();

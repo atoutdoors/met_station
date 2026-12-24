@@ -18,7 +18,7 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 | `display_frame/` | Template for the wooden frame of the indoor e-ink display |
 
 ## Rev 1 PCB (future builds)
-`hardware/pcb/` has a two-layer PCB with the same circuit as the perfboard (70 x 55 mm, Gerbers for PCBWay, BOM, netlist). Differences: screw terminals for the sensors, a Qwiic port on the top edge, D2 spaced wider, three #4-40 mounting holes. Not yet built or tested; the perfboard remains the working build.
+`hardware/pcb/` has a two-layer PCB with the same circuit as the perfboard (70 x 55 mm, Gerbers for PCBWay, BOM, netlist). Differences: screw terminals for the sensors, two Qwiic ports on the top edge and a pad for an optional ADS1115 (better wind vane accuracy), D2 spaced wider, three #4-40 mounting holes. Not yet built or tested; the perfboard remains the working build.
 
 ## Printed parts (PETG, Bambu A1 mini bed)
 
@@ -49,7 +49,7 @@ JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
 | D1 (GPIO3) | Wind vane (ADC) |
 | D2 (GPIO4) | Anemometer |
 | D3 (GPIO5) | Rain gauge |
-| D4 (GPIO6) / D5 (GPIO7) | I2C SDA / SCL (Qwiic port J2 on the PCB) |
+| D4 (GPIO6) / D5 (GPIO7) | I2C SDA / SCL (Qwiic ports J2, J3 on the PCB) |
 
 ## Status
 

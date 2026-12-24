@@ -16,4 +16,6 @@ Qty,Refs,Value,Footprint / note
 1,TVS,P6KE18A,DO-15 10.16
 1,U1,R-78E5.0-0.5,SIP3 2.54
 1,U2,XIAO ESP32-C3 + 2x 1x7 female header 2.54 mm,2 sockets
-1,J2,I2C Qwiic / STEMMA QT port,JST SM04B-SRSS-TB (1.0 mm 4-pin SMD side entry SH header)
+2,J2 J3,I2C Qwiic / STEMMA QT port,JST SM04B-SRSS-TB (1.0 mm 4-pin SMD side entry SH header)
+0,TP1,ADS A0 pad,plain through-hole pad (no part); only for the optional ADS1115
+0,(optional),ADS1115 16-bit ADC breakout with Qwiic / STEMMA QT connectors,plugs into J2 or J3; wire its A0 to pad TP1 (see README)

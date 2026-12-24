@@ -22,7 +22,7 @@ Check PCBWay's online Gerber viewer before paying: the board outline, three #4-4
 ## Design
 - Rules: tracks 0.3 mm (power 0.4 mm), clearance 0.2 mm or more, annular ring 0.4 mm or more, ground pour on both layers with thermal reliefs, only 2 vias.
 - Checked in software: no shorts, every net fully connected, spacing and board-edge clearance.
-- Three screw terminals (TB1 vane, TB2 wind, TB3 rain) replace the old solder pads. J1 is the 12 V terminal. J2 is the I2C port on the top edge (JST SM04B-SRSS-TB, side entry, so the sensors' own JST SH 4-pin Qwiic / STEMMA QT cable plugs in from the board edge), pin order GND, 3V3, SDA, SCL. It is a surface-mount part (hand-solderable). The footprint is drawn from the usual JST SH land pattern, not copied from a CAD library, so check it against the JST drawing and check the cable with a meter before connecting any sensor. The capacitor values are printed on the silkscreen next to each capacitor.
+- Three screw terminals (TB1 vane, TB2 wind, TB3 rain) replace the old solder pads. J1 is the 12 V terminal. J2 and J3 are two parallel I2C ports on the top edge (JST SM04B-SRSS-TB, side entry, so the sensors' own JST SH 4-pin Qwiic / STEMMA QT cable plugs in from the board edge), pin order GND, 3V3, SDA, SCL. It is a surface-mount part (hand-solderable). The footprint is drawn from the usual JST SH land pattern, not copied from a CAD library, so check it against the JST drawing and check the cable with a meter before connecting any sensor. The capacitor values are printed on the silkscreen next to each capacitor.
 - The XIAO plugs into two 1x7 female headers, 17.78 mm apart. The USB-C end faces the bottom edge.
 - Three #4-40 clearance holes (3.3 mm) for mounting.
 - D2 now sits 7.62 mm apart (the perfboard had 5.08 mm) so a 1N5819 fits flat.
@@ -30,3 +30,6 @@ Check PCBWay's online Gerber viewer before paying: the board outline, three #4-4
 
 ## Files
 - `gerber/` Gerber and drill files (also zipped). `BOM.csv`. `preview_top.png`, `preview_bottom.png`.
+
+## Optional ADS1115 for the wind vane
+The ESP32-C3's own ADC cannot separate every wind vane position (about 12 of 16 are distinguishable). For future builds, plug an ADS1115 breakout with Qwiic / STEMMA QT connectors into J2 or J3 (default address 0x48) and run a short wire from its **A0** pin to the **ADS A0** pad (TP1) on the board. TP1 is the vane signal after the 1 k resistor and 100 nF capacitor, the same signal the XIAO reads on D1. Power and ground come through the Qwiic cable. The firmware detects the ADS1115 at start-up and uses it for the vane automatically; without it, nothing changes. Redo the vane calibration (`/vane` page) after adding it. The board works without it.

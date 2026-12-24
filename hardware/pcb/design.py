@@ -32,11 +32,11 @@ add('R9', '10k', 'axial 7.62', {'A': (11, 17), 'B': (14, 17)}, RES, body=(11.6, 
 L = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6']; R = ['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7']
 xp = {n: (16, 17 - i) for i, n in enumerate(L)}; xp.update({n: (23, 17 - i) for i, n in enumerate(R)})
 add('U2', 'XIAO ESP32-C3', '2 x 1x7 socket 2.54, 17.78 apart', xp, HDR, sq=['D0'], body=(15.4, 10.4, 23.6, 19.0))
-# I2C: one JST SH 4-pin (Qwiic / STEMMA QT) port. Pin order on the cable: 1 GND, 2 3V3, 3 SDA, 4 SCL.
+# I2C: two JST SH 4-pin (Qwiic / STEMMA QT) ports J2 and J3 in parallel. Pin order on the cable: 1 GND, 2 3V3, 3 SDA, 4 SCL.
 SG = U / 4.0
 VIAP = ('c', 0.8, 0.4)
 # Side-entry JST SM04B-SRSS-TB on the top edge: front face at the board edge, cable plugs in from the edge.
-CONN = {'J2': dict(cx=60 * SG + 2 * SG, vi=[60, 62, 64, 66])}      # cx = 40.005 mm
+CONN = {'J2': dict(cx=62 * SG, vi=[60, 62, 64, 66]), 'J3': dict(cx=78 * SG, vi=[76, 78, 80, 82])}      # two ports side by side, 10.16 mm apart
 VIA_Y = 11 * SG                      # 6.985
 PN = ['GND', '3V3', 'SDA', 'SCL']
 FIXED = []                           # (net pin or None, a, b, width, is_land)  top layer copper that is not routed
@@ -63,18 +63,20 @@ add('D2', '1N5819', 'DO-41 7.62', {'A': (26, 10), 'K': (26, 13)}, D41, sq=['K'],
 add('C11', '47uF 3V3', 'radial 2.54', {'A': (25, 15), 'B': (26, 15)}, CAP, sq=['A'], body=(24.5, 14.3, 26.6, 15.7))
 add('C12', '100nF', 'radial 2.54', {'A': (25, 17), 'B': (26, 17)}, CAP, body=(24.8, 16.6, 26.2, 17.4))
 
+# optional ADS1115 for the wind vane: wire its A0 to this pad (vane node after the 1k and 100 nF, i.e. the XIAO D1 net)
+add('TP1', 'ADS A0', 'pad 1.7/1.0', {'1': (70 * SG, VIA_Y, 'mm')}, HDR)
 nets = {}
 def net(n, *p): nets[n] = list(p)
 for c in chan:
     n = c['n']; d = c['d']
     net(f'NODE{n}', f'TB{n}.N', f'R{3+n}.A', f'R{n}.B')
     net(f'PIN{n}', f'R{3+n}.B', f'C{n}.A', f'CLU{n}.A', f'CLD{n}.K', f'U2.{d}')
-nets['NODE1'].append('R7.A')
+nets['NODE1'].append('R7.A'); nets['PIN1'].append('TP1.1')
 net('VANE_A', 'R7.B', 'R8.A'); net('VANE_B', 'R8.B', 'R9.A')
-net('3V3', *[f'R{n}.A' for n in (1, 2, 3)], *[f'CLU{n}.K' for n in (1, 2, 3)], 'U2.3V3', 'C11.A', 'C12.A', 'J2.3V3')
+net('3V3', *[f'R{n}.A' for n in (1, 2, 3)], *[f'CLU{n}.K' for n in (1, 2, 3)], 'U2.3V3', 'C11.A', 'C12.A', 'J2.3V3', 'J3.3V3')
 net('GND', *[f'TB{n}.G' for n in (1, 2, 3)], *[f'C{n}.B' for n in (1, 2, 3)], *[f'CLD{n}.A' for n in (1, 2, 3)], 'R9.B', 'U2.GND',
-    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND')
-net('SDA', 'U2.D4', 'J2.SDA'); net('SCL', 'U2.D5', 'J2.SCL')
+    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND', 'J3.GND')
+net('SDA', 'U2.D4', 'J2.SDA', 'J3.SDA'); net('SCL', 'U2.D5', 'J2.SCL', 'J3.SCL')
 net('12V_RAW', 'J1.+', 'F1.A')
 net('12V_FUSED', 'F1.B', 'TVS.K', 'D1.A')
 net('12V_PROT', 'D1.K', 'C8.A', 'C7.A', 'U1.VIN')
