@@ -32,7 +32,7 @@ footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
 <div class="card chart wide"><h2><span>Humidity</span><span id="c2m"></span></h2><canvas id="c2"></canvas></div>
 <div class="card chart wide"><h2><span>Pressure</span><span id="c3m"></span></h2><canvas id="c3"></canvas></div>
 <div class="card chart wide"><h2><span>Wind average and gust</span><span id="c4m"></span></h2><canvas id="c4"></canvas></div>
-<div class="card chart wide"><h2><span>Rain per 5 minutes</span><span id="c5m"></span></h2><canvas id="c5"></canvas></div>
+<div class="card chart wide"><h2><span>Rain rate (line: 1 h average)</span><span id="c5m"></span></h2><canvas id="c5"></canvas></div>
 <div class="card chart wide"><h2><span>UV index</span><span id="c6m"></span></h2><canvas id="c6"></canvas></div>
 <div class="card wide chart" id="tidecard" style="display:none"><h2><span>Tides</span><span id="tst"></span></h2><div class="row"><div><div class="big"><span id="tn">--</span><span class="unit" id="tnu"></span></div><div class="sub" id="ts"></div></div><div class="sub" id="tl" style="margin-left:auto;text-align:right"></div></div><canvas id="c7"></canvas></div>
 </div>
@@ -64,7 +64,12 @@ let all=[];series.forEach(s=>s.v.forEach(x=>{if(x!=null)all.push(x)}));let lo=Ma
 const L=38,R=6,T=6,B=18,pw=W-L-R,ph=H-T-B;g.font='11px system-ui';g.fillStyle=col;g.strokeStyle=col;g.globalAlpha=1;
 for(let i=0;i<=3;i++){const y=T+ph*i/3;let val=hi-(hi-lo)*i/3;if(Math.abs(val)<1e-9)val=0;g.globalAlpha=.25;g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.globalAlpha=1;g.fillText(val.toFixed(opt.d||0),2,y+4);}
 const now=cur&&cur.time>1e9?cur.time:null;for(let i=0;i<=4;i++){const k=Math.round((n-1)*i/4);const lab=now?new Date((now-(n-1-k)*hist.step)*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'-'+Math.round((n-1-k)*hist.step/3600)+' h';g.fillText(lab,Math.min(W-52,Math.max(L-10,L+pw*k/(n-1)-22)),H-3);}
-series.forEach(s=>{g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2;if(opt.bars){const bw=Math.max(1,pw/n-1);s.v.forEach((x,i)=>{if(x==null)return;const h=ph*(x-lo)/(hi-lo);g.fillRect(L+pw*i/n,T+ph-h,bw,h);});}else{g.beginPath();let st=false;s.v.forEach((x,i)=>{if(x==null){st=false;return}const X=L+pw*i/(n-1),Y=T+ph-ph*(x-lo)/(hi-lo);if(!st){g.moveTo(X,Y);st=true}else g.lineTo(X,Y)});g.stroke();}});}
+series.forEach(s=>{g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2;if(s.bars!==undefined?s.bars:opt.bars){const bw=Math.max(1,pw/n-1);s.v.forEach((x,i)=>{if(x==null)return;const h=ph*(x-lo)/(hi-lo);g.fillRect(L+pw*i/n,T+ph-h,bw,h);});}else{g.beginPath();let st=false;s.v.forEach((x,i)=>{if(x==null){st=false;return}const X=L+pw*i/(n-1),Y=T+ph-ph*(x-lo)/(hi-lo);if(!st){g.moveTo(X,Y);st=true}else g.lineTo(X,Y)});g.stroke();}});
+cvs._a=[id,series,opt];if(cvs._hi!=null){const h=Math.min(cvs._hi,n-1),X=L+pw*h/(n-1);g.save();g.strokeStyle=col;g.globalAlpha=.7;g.setLineDash([3,3]);g.beginPath();g.moveTo(X,T);g.lineTo(X,T+ph);g.stroke();g.restore();
+series.forEach(s=>{const x=s.v[h];if(x==null)return;g.fillStyle=s.c;g.beginPath();g.arc(X,T+ph-ph*(x-lo)/(hi-lo),3.5,0,7);g.fill();});
+const tm=now?new Date((now-(n-1-h)*hist.step)*1000).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):'-'+Math.round((n-1-h)*hist.step/60)+' min';
+const tx=tm+'   '+series.map(s=>s.v[h]==null?'--':s.v[h].toFixed(opt.d||0)).join(' / ');g.font='bold 11px system-ui';const tw=g.measureText(tx).width,bx=X>W/2?X-tw-14:X+6;
+g.fillStyle=getComputedStyle(cvs.closest('.card')).backgroundColor;g.globalAlpha=.92;g.fillRect(bx-3,T,tw+10,17);g.globalAlpha=1;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--fg');g.textAlign='left';g.fillText(tx,bx+2,T+12);}}
 
 function tideFt(ev,t){for(let i=0;i<ev.length-1;i++){if(t>=ev[i].t&&t<ev[i+1].t){const f=(t-ev[i].t)/(ev[i+1].t-ev[i].t);return ev[i].ft+(ev[i+1].ft-ev[i].ft)*(1-Math.cos(Math.PI*f))/2;}}return null;}
 function tides(){const c=cur;if(!c||!c.tides||c.tides.length<2||!(c.time>1e9)){$('tidecard').style.display='none';return;}
@@ -103,14 +108,22 @@ g.globalAlpha=1;const dv=c.wind_dir_avg;if(dv!=null){const [tx,ty]=P(dv,R-6),[bx
 g.strokeStyle='#ffd24c';g.fillStyle='#ffd24c';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(bx,by);g.stroke();g.beginPath();g.moveTo(tx,ty);g.lineTo(ax,ay);g.lineTo(ex,ey);g.closePath();g.fill();
 g.fillStyle=fg;g.beginPath();g.arc(cx,cy,3,0,7);g.fill();g.textAlign='left';g.font='bold 16px system-ui';g.fillText(c.wind_dir_name+' '+Math.round(dv)+'\u00B0',4,H-34);g.font='11px system-ui';g.fillStyle=col;g.fillText('wind from, 2 min avg',4,H-16);g.textAlign='center';}
 if(c.wind_dir!=null){const [x,y]=P(c.wind_dir,R-2);g.fillStyle='#fff';g.strokeStyle='#14202b';g.lineWidth=1.5;g.beginPath();g.arc(x,y,4,0,7);g.fill();g.stroke();}}
-function charts(){tides();rose();if(!hist)return;const u=U(),A=k=>hist[k].map(x=>x==null?null:x);
-const m=(id,a,b)=>$(id).textContent=a;
-chart('c1',[{v:A('t').map(cv.t),c:'#ff8a4c'}],{d:0,min:4});m('c1m',u.t);
-chart('c2',[{v:A('rh'),c:'#4cc2ff'}],{d:0,min:10});m('c2m','%');
-chart('c3',[{v:A('p').map(cv.p),c:'#b48cff'}],{d:0,min:3});m('c3m',u.p);
-chart('c4',[{v:A('gust').map(cv.w),c:'#ffd24c'},{v:A('wind').map(cv.w),c:'#4cd080'}],{d:0,min:4,zero:true});m('c4m',u.w);
-chart('c5',[{v:A('rain').map(cv.r),c:'#4c8dff'}],{d:imp?2:1,min:imp?0.04:1,zero:true,bars:true});m('c5m',u.r);
-chart('c6',[{v:A('uvi'),c:'#ff9a3c'}],{d:1,min:2,zero:true});}
+const Z=[288,144,72,36,12],ZL=['24 h','12 h','6 h','3 h','1 h'],zi={c1:0,c2:0,c3:0,c4:0,c5:0,c6:0},sl=(a,id)=>a.slice(-Z[zi[id]]);
+function charts(){tides();rose();if(!hist)return;const u=U(),A=(k,id)=>sl(hist[k].map(x=>x==null?null:x),id);
+const m=(id,a)=>$(id).textContent=a+' \u00b7 '+ZL[zi[id.slice(0,2)]]+' (tap)';
+chart('c1',[{v:A('t','c1').map(cv.t),c:'#ff8a4c'}],{d:0,min:4});m('c1m',u.t);
+chart('c2',[{v:A('rh','c2'),c:'#4cc2ff'}],{d:0,min:10});m('c2m','%');
+chart('c3',[{v:A('p','c3').map(cv.p),c:'#b48cff'}],{d:0,min:3});m('c3m',u.p);
+chart('c4',[{v:A('gust','c4').map(cv.w),c:'#ffd24c'},{v:A('wind','c4').map(cv.w),c:'#4cd080'}],{d:0,min:4,zero:true});m('c4m',u.w);
+const rate=hist.rain.map(x=>x==null?null:x*12),roll=rate.map((x,i)=>{let s=0,k=0;for(let j=Math.max(0,i-11);j<=i;j++)if(rate[j]!=null){s+=rate[j];k++}return k?s/k:null});
+chart('c5',[{v:sl(rate,'c5').map(x=>x==null?null:cv.r(x)),c:'#4c8dff',bars:true},{v:sl(roll,'c5').map(x=>x==null?null:cv.r(x)),c:'#ff5c8a',bars:false}],{d:imp?2:1,min:imp?0.1:2,zero:true});m('c5m',u.r+'/h');
+chart('c6',[{v:A('uvi','c6'),c:'#ff9a3c'}],{d:1,min:2,zero:true});}
+['c1','c2','c3','c4','c5','c6'].forEach(id=>{const e=$(id);e.style.cursor='pointer';e.style.touchAction='pan-y';
+const ix=ev=>{const r=e.getBoundingClientRect(),a=e._a;if(!a)return null;const n=a[1][0].v.length,L=38,pw=r.width-L-6;return Math.max(0,Math.min(n-1,Math.round((ev.clientX-r.left-L)/pw*(n-1))));};
+e.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'||ev.buttons){e._hi=ix(ev);charts();}});
+e.addEventListener('pointerleave',()=>{if(e._hi!=null){e._hi=null;charts();}});
+e.addEventListener('pointerup',ev=>{if(ev.pointerType!=='mouse')setTimeout(()=>{e._hi=null;charts();},2500);});
+e.addEventListener('click',()=>{zi[id]=(zi[id]+1)%Z.length;e._hi=null;charts();});});
 async function poll(){try{const r=await fetch('/api/current');cur=await r.json();render();charts();}catch(e){$('dot').className='dot';$('st').textContent='No connection';}}
 async function loadHist(){try{const r=await fetch('/api/history');hist=await r.json();charts();}catch(e){}}
 $('u').onclick=()=>{imp=!imp;localStorage.setItem('imp',imp?'1':'0');render();charts();};
