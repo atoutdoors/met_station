@@ -61,7 +61,7 @@ def silk_geom():
             o = 0.8 if ref == 'TVS' else 0.5; hh = 0.95 if ref == 'TVS' else 0.75
             dy = -0.6 if ref == 'D2' else 0.0
             add(text_geom(ref, cx - o, cy + dy, hh, rot=90)); add(text_geom(c['value'], cx + o, cy + dy, hh - 0.05, rot=90))
-        elif ref == 'D1':
+        elif ref in ('D1', 'D3'):
             add(text_geom(ref + ' ' + c['value'], cx, y1 + 1.1, 0.8))
         elif ref.startswith('R'):
             add(text_geom(ref + ' ' + c['value'], cx, cy, 0.85))

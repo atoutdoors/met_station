@@ -60,6 +60,8 @@ add('U1', 'R-78E5.0-0.5', 'SIP3 2.54', {'VIN': (24, 8), 'GND': (25, 8), 'VOUT': 
 add('C9', '100nF', 'radial 2.54', {'A': (24, 10), 'B': (25, 10)}, CAP, body=(23.8, 9.7, 25.2, 10.3))
 add('C10', '47uF 10V', 'radial 5.08', {'A': (26, 4), 'B': (26, 2)}, CAP, sq=['A'], body=(25.2, 1.4, 26.8, 4.6))
 add('D2', '1N5819', 'DO-41 7.62', {'A': (26, 10), 'K': (26, 13)}, D41, sq=['K'], body=(25.55, 10.6, 26.45, 12.4))
+# 5 V rail protection: 5.6 V zener from the converter output to ground (if U1 fails and passes 12 V, this clamps the rail and the PTC fuse opens)
+add('D3', '1N4734A', 'DO-41 7.62', {'A': (18, 9), 'K': (21, 9)}, D41, sq=['K'], body=(18.6, 8.55, 20.4, 9.45))
 add('C11', '47uF 3V3', 'radial 2.54', {'A': (25, 15), 'B': (26, 15)}, CAP, sq=['A'], body=(24.5, 14.3, 26.6, 15.7))
 add('C12', '100nF', 'radial 2.54', {'A': (25, 17), 'B': (26, 17)}, CAP, body=(24.8, 16.6, 26.2, 17.4))
 
@@ -75,12 +77,12 @@ nets['NODE1'].append('R7.A'); nets['PIN1'].append('TP1.1')
 net('VANE_A', 'R7.B', 'R8.A'); net('VANE_B', 'R8.B', 'R9.A')
 net('3V3', *[f'R{n}.A' for n in (1, 2, 3)], *[f'CLU{n}.K' for n in (1, 2, 3)], 'U2.3V3', 'C11.A', 'C12.A', 'J2.3V3', 'J3.3V3')
 net('GND', *[f'TB{n}.G' for n in (1, 2, 3)], *[f'C{n}.B' for n in (1, 2, 3)], *[f'CLD{n}.A' for n in (1, 2, 3)], 'R9.B', 'U2.GND',
-    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND', 'J3.GND')
+    'J1.-', 'TVS.A', 'C7.B', 'C8.B', 'U1.GND', 'C10.B', 'C9.B', 'C11.B', 'C12.B', 'J2.GND', 'J3.GND', 'D3.A')
 net('SDA', 'U2.D4', 'J2.SDA', 'J3.SDA'); net('SCL', 'U2.D5', 'J2.SCL', 'J3.SCL')
 net('12V_RAW', 'J1.+', 'F1.A')
 net('12V_FUSED', 'F1.B', 'TVS.K', 'D1.A')
 net('12V_PROT', 'D1.K', 'C8.A', 'C7.A', 'U1.VIN')
-net('5V_REG', 'U1.VOUT', 'C10.A', 'C9.A', 'D2.A')
+net('5V_REG', 'U1.VOUT', 'C10.A', 'C9.A', 'D2.A', 'D3.K')
 net('5V', 'D2.K', 'U2.5V')
 
 def pin_xy(ref, pin): return xy(parts[ref]['pins'][pin])

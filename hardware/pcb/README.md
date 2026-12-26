@@ -33,3 +33,6 @@ Check PCBWay's online Gerber viewer before paying: the board outline, three #4-4
 
 ## Optional ADS1115 for the wind vane
 The ESP32-C3's own ADC cannot separate every wind vane position (about 12 of 16 are distinguishable). For future builds, plug an ADS1115 breakout with Qwiic / STEMMA QT connectors into J2 or J3 (default address 0x48) and run a short wire from its **A0** pin to the **ADS A0** pad (TP1) on the board. TP1 is the vane signal after the 1 k resistor and 100 nF capacitor, the same signal the XIAO reads on D1. Power and ground come through the Qwiic cable. The firmware detects the ADS1115 at start-up and uses it for the vane automatically; without it, nothing changes. Redo the vane calibration (`/vane` page) after adding it. The board works without it.
+
+## 5 V rail protection
+D3 (1N4734A, 5.6 V zener) sits across the converter output (cathode to 5 V, anode to ground). If U1 ever fails and passes the 12 V input through, D3 clamps the rail at about 5.6 V and conducts until the PTC fuse F1 opens, so the XIAO and sensors are not exposed to 12 V. D2 (1N5819) between the converter and the XIAO 5V pin keeps USB power from backfeeding the converter when USB and 12 V are connected together. For the perfboard, solder a 1N4734A across the U1 output and ground (band toward 5 V).
