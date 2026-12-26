@@ -2,7 +2,7 @@ Qty,Refs,Value,Footprint / note
 4,C1 C2 C3 C7,100nF,radial 5.08
 1,C10,47uF 10V,radial 5.08
 1,C11,47uF 3V3,radial 2.54
-1,C8,47uF 25V,radial 2.54 d6.3
+1,C8,10uF 63V,radial 2.54 d5
 2,C9 C12,100nF,radial 2.54
 6,CLU1 CLD1 CLU2 CLD2 CLU3 CLD3,BAT85,DO-35 7.62
 2,D1 D2,1N5819,DO-41 7.62
@@ -14,8 +14,8 @@ Qty,Refs,Value,Footprint / note
 1,TB1,VANE in,Phoenix 1935161 2-pos 5.08
 1,TB2,WIND in,Phoenix 1935161 2-pos 5.08
 1,TB3,RAIN in,Phoenix 1935161 2-pos 5.08
-1,TVS,P6KE18A,DO-15 10.16
-1,U1,R-78E5.0-0.5,SIP3 2.54
+1,TVS,P6KE36A,DO-15 10.16
+1,U1,R-78HB5.0-0.5,SIP3 2.54
 1,U2,XIAO ESP32-C3 + 2x 1x7 female header 2.54 mm,2 sockets
 2,J2 J3,I2C Qwiic / STEMMA QT port,JST SM04B-SRSS-TB (1.0 mm 4-pin SMD side entry SH header)
 0,TP1,ADS A0 pad,plain through-hole pad (no part); only for the optional ADS1115

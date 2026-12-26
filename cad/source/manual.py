@@ -51,7 +51,7 @@ tbl([['Part','DigiKey no.','Qty','Unit (USD)','Line (USD)','Used for'],
 ['100 nF capacitor','445-174245-1-ND','10','0.177','1.77','3 input filters + decoupling'],
 ['47 \u00b5F capacitor','P14478-ND','2','0.37','0.74','Bulk on 3V3'],
 ['BAT85 Schottky diode','BAT85S-TAPCT-ND','6','0.305','1.83','Clamps, 2 per input'],
-['12 V input: Phoenix 1935161 terminal; RXEF020 fuse; P6KE18A TVS; 3 \u00d7 1N5819; Panasonic ECA-1EM470I 47 \u00b5F 25 V; RECOM R-78E5.0-0.5','277-1667-ND, RXEF020HF-ND, P6KE18ALFCT-ND, 1N5819-TPCT-ND, 10-ECA-1EM470ICT-ND, 945-1648-5-ND','1 set','about 6','about 6','Protects and regulates the 12 V input (see Power)']],[118,98,28,44,44,136]),
+['12 V input: Phoenix 1935161 terminal; RXEF020 fuse; P6KE36A TVS; 3 \u00d7 1N5819; Panasonic ECA-1JM100I 10 \u00b5F 63 V; RECOM R-78HB5.0-0.5','277-1667-ND, RXEF020HF-ND, P6KE36ALFCT-ND, 1N5819-TPCT-ND, P19534CT-ND, 945-1061-ND','1 set','about 6','about 6','Protects and regulates the 12 V input (see Power)']],[118,98,28,44,44,136]),
 Paragraph('Total about $150.80 for the electronics, or about $160 delivered with shipping and tariff. Without the BMP580 it is about $8 less.',P),
 Paragraph('Bought separately',H2)]
 s+=bl(['3 \u00d7 M3 threaded rod about 60 mm long, with 6 M3 nuts (shield).','4 \u00d7 #4-40 \u00d7 1/2 in screws with #4-40 nuts (shield clamp to base).','2 \u00d7 M4 \u00d7 25 mm bolts with 2 M4 nuts (shield clamp collar).','2 \u00d7 M2.5 screws and nuts (SHT41 bracket to base).','3 mm threaded rod about 30 mm with nuts, for the UV housing clamp and the box clamp (and 4 \u00d7 M3 screws for the box plate).','4 \u00d7 M2 self-tapping screws about 6 mm (UV housing ring).','Board vise: 2 \u00d7 M4 \u00d7 30 mm (1-1/4 in) bolts with 4 M4 nuts (two are jam nuts), and 4 \u00d7 #10 screws to fix it to the box plate.','0.5\u20131 mm white PTFE sheet, a 30 \u00d7 22 mm piece for the UV window.','Outdoor neutral-cure silicone, adhesive-lined heat-shrink, UV-rated cable ties, a 12 V supply or battery with two-core outdoor cable.','White PETG for printing (ASA only if you have an enclosed printer; it warps on an open one such as the A1 mini).','Tools: soldering iron, 12.5 mm step drill, multimeter, wire strippers.'])
@@ -116,10 +116,10 @@ Paragraph('The station runs from 12 V DC wired straight to a screw terminal on t
 tbl([['Order from terminal','Part','DigiKey no.','Job'],
 ['1','Phoenix Contact 1935161 screw terminal','277-1667-ND','12 V leads land here'],
 ['2','Littelfuse RXEF020 resettable fuse','RXEF020HF-ND','In the + lead; trips on a short or reversed leads'],
-['3','Littelfuse P6KE18A TVS diode','P6KE18ALFCT-ND (assumed)','+ to GND after the fuse; clamps spikes above about 17 V'],
+['3','Littelfuse P6KE36A TVS diode','P6KE36ALFCT-ND','+ to GND after the fuse; clamps surges at about 50 V (30.8 V stand-off)'],
 ['4','1N5819 Schottky diode \u00d7 3','1N5819-TPCT-ND','One blocks reverse polarity; one feeds the XIAO 5V pin; one spare'],
-['5','47 \u00b5F 25 V capacitor and a 100 nF','Panasonic ECA-1EM470I','Input smoothing for long leads'],
-['6','RECOM R-78E5.0-0.5 regulator','945-1648-5-ND','7\u201328 V in, 5 V 0.5 A out, no heat sink']],[60,170,110,128]),
+['5','10 \u00b5F 63 V capacitor and a 100 nF','Panasonic ECA-1JM100I','Input smoothing for long leads'],
+['6','RECOM R-78HB5.0-0.5 regulator','945-1061-ND','9\u201372 V in, 5 V 0.5 A out, no heat sink']],[60,170,110,128]),
 Paragraph('The regulator output takes the spare 47 \u00b5F 10 V and a 100 nF, then the second 1N5819 to the XIAO\u2019s 5V pin, so about 4.7 V arrives. That diode also stops USB power back-feeding the regulator, so USB can stay plugged in for programming. Average draw is about 0.5 W, roughly 1 Ah a day from a 12 V battery (an estimate, not measured). Keep the supply at or below 15 V; above about 17 V the TVS conducts and the fuse trips.',P),
 Paragraph('Seeing the data',H2)]
 s+=bl(['<b>At home:</b> the dashboard above, on any phone or computer on your Wi-Fi.','<b>Away from home:</b> the station is LAN-only and should stay that way. Reach it through a VPN such as Tailscale on an always-on computer or the display unit, never by port-forwarding.','<b>Indoor display:</b> the e-ink display unit in the last section reads /api/current.'])

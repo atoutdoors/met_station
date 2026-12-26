@@ -36,3 +36,7 @@ The ESP32-C3's own ADC cannot separate every wind vane position (about 12 of 16 
 
 ## 5 V rail protection
 D3 (1N4734A, 5.6 V zener) sits across the converter output (cathode to 5 V, anode to ground). If U1 ever fails and passes the 12 V input through, D3 clamps the rail at about 5.6 V and conducts until the PTC fuse F1 opens, so the XIAO and sensors are not exposed to 12 V. D2 (1N5819) between the converter and the XIAO 5V pin keeps USB power from backfeeding the converter when USB and 12 V are connected together. For the perfboard, solder a 1N4734A across the U1 output and ground (band toward 5 V).
+
+## Load-dump / surge rating (12 V input)
+
+The input stage is rated for an automotive-style supply: F1 (RXEF020, 72 V) then a P6KE36A TVS (30.8 V stand-off, 49.9 V maximum clamp), D1 reverse-polarity diode, C8 (10 uF, 63 V) and U1 = RECOM R-78HB5.0-0.5 (9-72 V in, same SIP3 pinout as the R-78E). The TVS stays off at 14.4 V charging voltage and clamps surges to about 50 V, which every part on the 12 V side tolerates. A P6KE is a 600 W device, so a worst-case alternator load dump may need a larger TVS (for example 1.5KE36A, DO-201, which needs a new footprint). The R-78HB needs at least 9 V in.
