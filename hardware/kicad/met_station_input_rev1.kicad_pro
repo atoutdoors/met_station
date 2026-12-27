@@ -1,0 +1,21 @@
+{
+  "board": {
+    "design_settings": {}
+  },
+  "meta": {
+    "filename": "met_station_input_rev1.kicad_pro",
+    "version": 1
+  },
+  "schematic": {
+    "drawing": {
+      "default_text_size": 1.27
+    }
+  },
+  "sheets": [
+    [
+      "6b1f2d0e-5a41-4f0c-9d77-3c2e8a9b1001",
+      "Root"
+    ]
+  ],
+  "text_variables": {}
+}
