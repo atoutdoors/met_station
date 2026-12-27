@@ -9,3 +9,7 @@
 - `schematic_preview.png` is a quick render of the same data for reference, not a KiCad export.
 
 If you edit the schematic in KiCad, update `../pcb/design.py` as well so the PCB files and BOM stay in step.
+
+
+## Layout
+The schematic is drawn conventionally: parts joined by wires with junction dots and GND / 3V3 / 5V power symbols, XIAO in the middle, sensor inputs on the left, I2C ports on the right, 12 V supply along the bottom. Only SDA, SCL and the PCB net names (NODEn, PINn, 12V_*, 5V_REG, VANE_A/B) are labels. The generator checks the drawn wiring against the PCB netlist.
