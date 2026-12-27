@@ -301,5 +301,5 @@ for ln in sch.split('\n'):
         x0, y0, x1, y1 = map(float, m.groups()); ax.add_patch(plt.Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ec='#999999', lw=0.8, ls='--'))
     m = re.match(r'\s*\(no_connect \(at ([-\d.]+) ([-\d.]+)\)', ln)
     if m: ax.plot([float(m[1])], [float(m[2])], 'x', color='#0000aa', ms=4)
-plt.subplots_adjust(0, 0, 1, 1); plt.savefig(os.path.join(OUT, 'schematic_preview.png')); plt.close()
+plt.subplots_adjust(0, 0, 1, 1); plt.savefig(os.path.join(OUT, 'schematic_preview.png')); plt.savefig(os.path.join(OUT, 'Weather_station_input_board_schematic_Rev1.pdf')); plt.close()
 print('done')
