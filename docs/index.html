@@ -27,7 +27,7 @@
   .chart h2 { font-size:14px; margin:0 0 4px; color:var(--dim); font-weight:600; }
   canvas { width:100%; height:200px; display:block; touch-action:pan-y; }
   #err { margin:0 16px; padding:10px 14px; border-radius:10px; background:var(--bad); color:#fff; display:none; font-size:14px; }
-  #tide { margin:0 16px 10px; background:var(--card); border-radius:12px; padding:12px 14px; display:none; }
+  #tide { margin:0 16px 24px; background:var(--card); border-radius:12px; padding:12px 14px; display:none; }
   #tide h2 { font-size:14px; margin:0 0 6px; color:var(--dim); font-weight:600; }
   #tide .now { font-size:28px; font-weight:700; }
   #tide .rows { display:flex; flex-wrap:wrap; gap:6px 18px; margin:6px 0 4px; font-size:14px; }
@@ -42,9 +42,9 @@
 </header>
 <div id="err"></div>
 <div class="tiles" id="tiles"></div>
-<div id="tide"></div>
 <div class="bar" id="bar"></div>
 <div class="charts" id="charts"></div>
+<div id="tide"></div>
 <footer>Data from a home-built station, uploaded to ThingSpeak about once a minute. Updated when the indoor display is on and online. Tides are NOAA predictions for Mattapoisett Harbor, MA (station 8447531), not measurements.</footer>
 
 <script>
