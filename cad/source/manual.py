@@ -120,7 +120,7 @@ tbl([['Order from terminal','Part','DigiKey no.','Job'],
 ['4','1N5819 Schottky diode \u00d7 3','1N5819-TPCT-ND','One blocks reverse polarity; one feeds the XIAO 5V pin; one spare'],
 ['5','10 \u00b5F 63 V capacitor and a 100 nF','Panasonic ECA-1JM100I','Input smoothing for long leads'],
 ['6','RECOM R-78HB5.0-0.5 regulator','945-1061-ND','9\u201372 V in, 5 V 0.5 A out, no heat sink']],[60,170,110,128]),
-Paragraph('The regulator output takes the spare 47 \u00b5F 10 V and a 100 nF, then the second 1N5819 to the XIAO\u2019s 5V pin, so about 4.7 V arrives. That diode also stops USB power back-feeding the regulator, so USB can stay plugged in for programming. Average draw is about 0.5 W, roughly 1 Ah a day from a 12 V battery (an estimate, not measured). Keep the supply at or below 15 V; above about 17 V the TVS conducts and the fuse trips.',P),
+Paragraph('The regulator output takes the spare 47 \u00b5F 10 V and a 100 nF, then the second 1N5819 to the XIAO\u2019s 5V pin, so about 4.7 V arrives. That diode also stops USB power back-feeding the regulator, so USB can stay plugged in for programming. Average draw is about 0.5 W, roughly 1 Ah a day from a 12 V battery (an estimate, not measured). On a battery, the converter stops working below 9 V, so fit a low-voltage cutoff on the battery side and charge through a proper charge controller. Keep the supply at or below 15 V; above about 17 V the TVS conducts and the fuse trips.',P),
 Paragraph('Seeing the data',H2)]
 s+=bl(['<b>At home:</b> the dashboard above, on any phone or computer on your Wi-Fi.','<b>Away from home:</b> the station is LAN-only and should stay that way. Reach it through a VPN such as Tailscale on an always-on computer or the display unit, never by port-forwarding.','<b>Indoor display:</b> the e-ink display unit in the last section reads /api/current.'])
 # ---- UV housing ----
@@ -228,9 +228,8 @@ Paragraph('<b>J2, the I2C header.</b> The 4-pin header next to the XIAO: from th
 Paragraph('<b>Diode bands:</b> CLU1 to CLU3 (band to 3V3), CLD1 to CLD3 (band toward the signal pin), TVS (band to the 12 V line), D1 (band toward the regulator), D2 (band toward the XIAO 5V pin). The BAT85 orientation is inferred; check it against the datasheet.',P)]
 s+=[PageBreak(),Paragraph('Input board schematic',H),
 Paragraph('The three sensor inputs are identical, apart from the extra 30 k\u03a9 resistor on the vane input. Each input has a 10 k\u03a9 pull-up to 3V3, a 1 k\u03a9 series resistor, a 100 nF filter capacitor to ground and two BAT85 clamp diodes (one to 3V3, one to ground). The reed switches pull the node to ground when closed, and the vane\u2019s resistance (in parallel with the 30 k\u03a9) sets its voltage. The BAT85 orientation is inferred, not taken from a drawing.',P),
-Image('schematic_inputs.png',width=330,height=330*2079/1994),
-PageBreak(),Paragraph('Input board schematic: power and I2C',H),
-Image('schematic_power.png',width=468,height=468*1499/2166),
+PageBreak(),Image('schematic_wired_rot.png',width=450,height=450*2150/1519),
+PageBreak(),Paragraph('Input board schematic: power',H),
 Paragraph('The 12 V enters at J1, passes the fuse, and a TVS to ground clamps spikes. D1 blocks reversed polarity, C7 and C8 smooth the input, and U1 makes 5 V. D2 feeds the XIAO\u2019s 5V pin (so USB can stay connected), and C9 and C10 smooth U1\u2019s output. C11 and C12 decouple the XIAO\u2019s 3V3 output. I2C (D4 and D5) and 3V3 and ground leave the board on one STEMMA QT cable.',P)]
 
 s+=[PageBreak(),Paragraph('Wind vane calibration',H),
