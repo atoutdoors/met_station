@@ -66,4 +66,4 @@ JSON endpoints: `/api/current`, `/api/history`, `/api/debug`.
 See `docs/Weather_station_build_12-19-26.pdf` for the full manual, parts list and bring-up checklist.
 
 ## Public weather page
-`docs/index.html` is a single-page dashboard (tiles, 6 h to 7 day charts, wind rose, F/mph or C/m/s toggle) that reads a **public** ThingSpeak channel. Set `CHANNEL_ID` at the top of the file, or open it as `index.html?channel=123456`. Host it free with GitHub Pages (repo Settings > Pages > deploy from branch `main`, folder `/docs`).
+`docs/index.html` is a single-page dashboard (tiles, 6 h to 7 day charts, wind rose, F/mph or C/m/s toggle) that reads a **public** ThingSpeak channel. `CHANNEL_ID` at the top of the file is set to this station (3630781); or open it as `index.html?channel=123456`. Host it free with GitHub Pages (repo Settings > Pages > deploy from branch `main`, folder `/docs`).
