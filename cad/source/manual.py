@@ -59,7 +59,7 @@ s += [Paragraph('1. Design and parts', H),
            ['47 \u00b5F 10 V capacitor', 'P14478-ND', '2', '0.74', 'Bulk on 3V3 and 5 V'],
            ['BAT85 Schottky diode', 'BAT85S-TAPCT-ND', '6', '1.83', 'Input clamps'],
            ['12 V input: Phoenix 1935161 terminal; RXEF020 fuse; P6KE36A TVS; 3 \u00d7 1N5819; 10 \u00b5F 63 V cap; 1N4734A zener; RECOM R-78HB5.0-0.5', '277-1667-ND, RXEF020HF-ND, P6KE36ALFCT-ND, 1N5819-TPCT-ND, P19534CT-ND, 1N4734AFS-ND, 945-1061-ND', '1 set', 'about 25', 'Protects and regulates the 12 V input (section 3.1)']], [150, 135, 36, 46, 101]),
-      Paragraph('<b>Cost:</b> about $170 for the electronics plus about $9 shipping and tariff (about $8 less without the BMP580). Rods, nuts, screws, PTFE and filament are extra. The optional display unit (section 7) is about $120 to $125 more.', P),
+      Paragraph('<b>Cost:</b> about $170 for the electronics plus about $9 shipping and tariff (about $8 less without the BMP580). Rods, nuts, screws, PTFE and filament are extra. The optional touch display (section 7) is about $60 to $75 more.', P),
       Paragraph('Bought separately', H2)]
 s += bl(['<b>Shield:</b> 3 \u00d7 M3 rod about 60 mm with 6 nuts; 4 \u00d7 #4-40 \u00d7 1/2 in screws and nuts; 2 \u00d7 M4 \u00d7 25 mm bolts and nuts; 2 \u00d7 M2.5 screws and nuts.',
          '<b>UV housing and box clamp:</b> 3 mm threaded rod about 30 mm with nuts (one length each); 4 \u00d7 M3 screws for the box plate; 4 \u00d7 M2 self-tapping screws about 6 mm; a 30 \u00d7 22 mm piece of 0.5\u20131 mm white PTFE sheet.',
@@ -108,7 +108,7 @@ s += [PageBreak(), Paragraph('3. Electronics board', H),
            ['6', 'RECOM R-78HB5.0-0.5', '9\u201372 V in, 5 V 0.5 A out, no heat sink'],
            ['7', '1N4734A zener (D3)', '5.6 V across the 5 V rail; clamps it and opens the fuse if the converter fails']], [24, 150, 294]),
       Paragraph('The regulator output takes a 47 \u00b5F 10 V and a 100 nF, then D2 to the XIAO, so about 4.7 V arrives. Average draw is about 0.5 W, roughly 1 Ah a day from 12 V (an estimate). On a battery the converter drops out below 9 V, so fit a low-voltage cutoff and charge through a proper charge controller. Keep the supply below about 15 V; above about 17 V the TVS conducts and the fuse trips. A 600 W P6KE is enough for a battery and charge controller, but a vehicle alternator load dump may need a 1.5KE36A. The perfboard as built uses the older R-78E5.0 and P6KE18A (7\u201328 V in); the new parts are drop-in.', P),
-      Paragraph('Away from home, reach the station through a VPN such as Tailscale, never by port-forwarding.', P),
+      Paragraph('Never port-forward the station to the internet. Away from home, use the touch display\u2019s ThingSpeak upload (section 7).', P),
       Paragraph('3.2 Perfboard build', H2),
       Paragraph('The 70 \u00d7 50 mm perfboard carries the XIAO, three sensor inputs and the 12 V supply. The layout below is a suggestion; check it against your parts.', P),
       Image('board_render_c.png', width=360, height=360 * 1584 / 1438),
@@ -203,7 +203,7 @@ s += bl(['<b>Wind:</b> counts closures each second (2.4 km/h per closure per sec
          '<b>Tides:</b> every 6 hours it downloads NOAA predictions for Mattapoisett Harbor (station 8447531) and shows the next four tides and a 36 hour curve. These are predictions, need internet, and the height now is interpolated. Change TIDE_STATION for another place.',
          '<b>Network:</b> joins your Wi-Fi, starts a WeatherStation hotspot after 60 s without it, announces weatherstation.local and accepts password-protected OTA updates. A missing sensor shows as missing instead of stopping the station.'])
 s += [Paragraph('5.3 Dashboard and settings', H2),
-      Paragraph('Open http://weatherstation.local on a phone on your Wi-Fi (if .local fails, use the IP address from the Serial Monitor or your router) and add it to the home screen. It shows temperature, feels-like, dew point, humidity, pressure and trend, wind with direction arrow, rain, UV and light, a tide card, a wind compass with a 24 hour wind rose, and 24 hour charts. Tap a chart to cycle 24, 12, 6, 3 and 1 hour views; hold to read exact values. A button switches units. The history is kept in memory and is lost on reboot; the display unit (section 7) is the planned long-term store.', P),
+      Paragraph('Open http://weatherstation.local on a phone on your Wi-Fi (if .local fails, use the IP address from the Serial Monitor or your router) and add it to the home screen. It shows temperature, feels-like, dew point, humidity, pressure and trend, wind with direction arrow, rain, UV and light, a tide card, a wind compass with a 24 hour wind rose, and 24 hour charts. Tap a chart to cycle 24, 12, 6, 3 and 1 hour views; hold to read exact values. A button switches units. The history is kept in memory and is lost on reboot; the SD card on the touch display (section 7) is the planned long-term store.', P),
       tbl([['Address', 'Returns'],
            ['/', 'The dashboard'],
            ['/api/current', 'All current readings as JSON in SI units'],
@@ -247,22 +247,20 @@ row2.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP')]))
 s += [row, Spacer(1, 6), row2]
 
 # ---------------------------------------------------------------- 7 display
-s += [PageBreak(), Paragraph('7. Next: indoor display unit', H),
-      Paragraph('An indoor unit in a wooden frame will show the readings on an e-ink screen, store every reading, and give remote access. None of it is built yet and the software is not written.', P)]
-s += bl(['<b>Hardware:</b> Raspberry Pi Zero 2 W and a Waveshare 7.5 in black and white e-Paper HAT (800 \u00d7 480, SKU 13504) on its 40-pin header; avoid the tri-colour versions, which refresh slowly. Needs a 5 V supply of at least 2.5 A.',
-         '<b>Data:</b> the Pi polls /api/current about once a minute and writes to its microSD card. It redraws the screen every 1 to 2 minutes, with partial refreshes between periodic full ones. Field names: t_c, rh, p_hpa, wind_avg_ms, gust_ms, wind_dir_avg, rain_day_mm, uvi, lux.',
-         '<b>Remote access:</b> Tailscale on the Pi and your phone. Never port-forward the station or the Pi.',
-         '<b>Frame:</b> 8-1/4 \u00d7 6 \u00d7 1-1/2 in, with a 1/4 in front plate with a window, a ring of four mitered 3/4 \u00d7 1 in strips and a 1/4 in back plate. The panel sits between the front plate and four glued blocks on foam gaskets, so nothing presses on the glass. The 1:1 template \u201cWeather station display frame.pdf\u201d has every dimension.',
-         '<b>To do:</b> order parts and build the frame; set up the Pi and run Waveshare\u2019s demo; write the logger and display scripts; add Tailscale and test from mobile data.'])
-s += [Paragraph('Bill of materials (prices from Dec 21, 2026; estimates are guesses)', H2),
-      tbl([['Item', 'Spec', 'Each', 'Basis'],
-           ['Raspberry Pi Zero 2 W, header fitted', '512 MB', '$17.99', 'Found; stock poor'],
-           ['Waveshare e-Paper HAT', '7.5 in b/w, SKU 13504', '$52.91\u201356.99', 'Found'],
-           ['Power supply', '5.1 V 2.5 A micro-USB', 'about $8', 'Found'],
-           ['microSD card', '16 or 32 GB, A1', 'about $8', 'Estimate'],
-           ['Wood, foam, screws, glue, finish', '1/4 in and 3/4 \u00d7 1 in stock, 1/8 in foam', 'about $30', 'Estimate'],
-           ['Tailscale', 'Free tier', '$0', 'Not checked']], [150, 170, 80, 68]),
-      Paragraph('<b>Total:</b> electronics about $91 to $95, frame about $30, whole unit about $120 to $125. The Zero 2 W lists at $15 but has been scarce and limited to one per customer, so check stock before ordering anything else.', P)]
+s += [Paragraph('7. Next: indoor touch display', H),
+      Paragraph('An indoor touchscreen shows the readings, charts them, logs them to an SD card and uploads them to a free cloud service so they can be read away from home. The firmware is in firmware/display. It is written but has not been compiled or run on the hardware yet.', P)]
+s += bl(['<b>Hardware:</b> Elecrow CrowPanel ESP32 7.0 in HMI (ESP32-S3, 800 \u00d7 480 capacitive touch, microSD slot), about $45 to $60. It needs only USB power. No Pi is needed. Hardware revisions differ, so the panel pins live in one file (display_config.h) that may need adjusting.',
+         '<b>Screens:</b> Now (tiles and wind compass; tap to swap units), Charts (six series, 1 h to 24 h from the station and 7 d from the SD log, touch or drag to read values) and Status.',
+         '<b>Data:</b> the display reads /api/current every 5 s and /api/history every 5 min, and writes a CSV row each minute plus an hourly file for the 7 day chart.',
+         '<b>Away from home:</b> it uploads once a minute to a free ThingSpeak channel (8 fields: temperature, humidity, pressure, wind average, gust, direction, rain today, UV). The channel is read from any phone or computer while signed in. No data is uploaded when the display is off or the internet is down. Tailscale is not available on an ESP32.',
+         '<b>Setup:</b> create the ThingSpeak channel, put the Wi-Fi details and write key in config_local.h, insert a FAT32 microSD card, and upload with the Arduino IDE or PlatformIO (firmware/display/README.md).'])
+s += [Paragraph('Parts (prices approximate, not checked)', H2),
+      tbl([['Item', 'Notes', 'Each'],
+           ['Elecrow CrowPanel ESP32 7.0 in HMI', 'ESP32-S3 N4R8, 800 \u00d7 480, GT911 touch', 'about $45\u201360'],
+           ['microSD card', '8 to 32 GB, FAT32', 'about $8'],
+           ['USB-C supply', '5 V, 1 A or more', 'about $8'],
+           ['ThingSpeak', 'Free tier', '$0']], [190, 190, 88]),
+      Paragraph('<b>Total:</b> about $60 to $75. An old Android tablet showing http://weatherstation.local is a $0 alternative, but it cannot log or upload.', P)]
 
 def footer(c, d):
     c.setFont('Helvetica', 8.5); c.setFillGray(0.4); c.drawRightString(letter[0] - 72, 28, 'Rev 1 build manual \u00b7 %d' % d.page)

@@ -9,13 +9,14 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 | Folder | Contents |
 |---|---|
 | `docs/` | Build manual (PDF, 18 pages) and the input board schematic |
+| `firmware/display/` | Touchscreen display firmware for the Elecrow CrowPanel ESP32 7.0 in (written, not yet compiled or run on hardware) |
 | `firmware/weather_station/` | Arduino sketch: `weather_station.ino`, `config.h`, `wx_math.h`, `dashboard.h`, `types.h`, plus a host-side maths test |
 | `cad/stl/` | Print-ready STLs, current versions only, grouped by assembly |
 | `cad/source/` | Python scripts that generate the STLs and manual |
 | `hardware/` | Perfboard layout and board render scripts |
 | `renders/` | Renderings, schematics, dashboard example |
 | `photos/` | Build progress photos |
-| `display_frame/` | Template for the wooden frame of the indoor e-ink display |
+| `display_frame/` | Template for a wooden frame (from the earlier e-ink display plan; not used by the touchscreen) |
 
 ## Rev 1 PCB (future builds)
 `hardware/pcb/` has a two-layer PCB with the same circuit as the perfboard (70 x 55 mm, Gerbers for PCBWay, BOM, netlist). Differences: screw terminals for the sensors, two Qwiic ports on the top edge and a pad for an optional ADS1115 (better wind vane accuracy), D2 spaced wider, three #4-40 mounting holes. Not yet built or tested; the perfboard remains the working build.

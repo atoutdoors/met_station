@@ -1,0 +1,438 @@
+// Weather station touch display: Elecrow CrowPanel ESP32 7.0 in (ESP32-S3, 800x480, GT911 touch, microSD).
+// It reads the station's /api/current and /api/history over Wi-Fi, shows them with touch charts,
+// logs every minute to the SD card, and uploads to ThingSpeak so the data is readable away from home.
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
+#include <ESPmDNS.h>
+#include <SPI.h>
+#include <SD.h>
+#include <Preferences.h>
+#include <ArduinoJson.h>
+#include <time.h>
+#include <math.h>
+#include "config.h"
+#include "display_config.h"
+
+LGFX lcd;
+Preferences prefs;
+SPIClass sdSpi(HSPI);
+
+// ---------------------------------------------------------------- data
+struct Cur {
+  float t = NAN, rh = NAN, dew = NAN, feels = NAN, p = NAN, trend = NAN, boxT = NAN;
+  float wind = NAN, avg = NAN, gust = NAN, dir = NAN;
+  float rainHr = NAN, rainDay = NAN, rainRate = NAN;
+  float uvi = NAN, lux = NAN;
+  char dirName[6] = "--";
+  int rssi = 0; uint32_t stamp = 0;
+  bool okSht = false, okBmp = false, okLtr = false;
+  time_t tideT[6]; char tideTy[6]; float tideFt[6]; int nTide = 0;
+} cur;
+struct Series { const float* v; const float* v2; int n; uint32_t step; };   // defined early so Arduino's auto-prototypes see it
+bool haveCur = false;
+uint32_t lastCurOk = 0;
+
+enum { S_T, S_RH, S_P, S_WIND, S_RAIN, S_UV, NSER };
+const char* serName[NSER] = {"Temperature", "Humidity", "Pressure", "Wind", "Rain", "UV index"};
+const int HN = 288, WN = 168;           // 24 h at 5 min, 7 days at 1 h
+float hist[NSER + 1][HN]; int histN = 0; // [NSER] holds gust
+float week[NSER + 1][WN]; int weekN = 0;
+uint32_t histStep = 300;
+bool histOk = false;
+
+bool usUnits = DEFAULT_US_UNITS;
+String stationIp; uint32_t tResolve = 0;
+
+// ---------------------------------------------------------------- colours and units
+#define BG   lcd.color565(14, 18, 26)
+#define CARD lcd.color565(28, 34, 46)
+#define DIM  lcd.color565(140, 150, 165)
+#define TXT  lcd.color565(235, 240, 248)
+#define ACC  lcd.color565(80, 170, 255)
+#define GOOD lcd.color565(80, 200, 120)
+#define BAD  lcd.color565(230, 90, 80)
+#define WARM lcd.color565(255, 170, 70)
+
+float cvt(int s, float v) {   // station values are SI: C, %, hPa, m/s, mm/h, UVI
+  if (isnan(v) || !usUnits) return v;
+  switch (s) {
+    case S_T: return v * 9.0f / 5.0f + 32.0f;
+    case S_P: return v * 0.02953f;
+    case S_WIND: return v * 2.23694f;
+    case S_RAIN: return v / 25.4f;
+  }
+  return v;
+}
+const char* unitOf(int s) {
+  switch (s) {
+    case S_T: return usUnits ? "F" : "C";
+    case S_RH: return "%";
+    case S_P: return usUnits ? "inHg" : "hPa";
+    case S_WIND: return usUnits ? "mph" : "m/s";
+    case S_RAIN: return usUnits ? "in/h" : "mm/h";
+  }
+  return "";
+}
+int decOf(int s) { return s == S_P ? (usUnits ? 2 : 1) : s == S_RAIN ? (usUnits ? 2 : 1) : s == S_UV ? 1 : s == S_RH ? 0 : 1; }
+String fmt(int s, float v, bool unit = true) {
+  if (isnan(v)) return "--";
+  String r = String(cvt(s, v), decOf(s)); if (unit) { r += ' '; r += unitOf(s); } return r;
+}
+
+// ---------------------------------------------------------------- network
+bool resolveStation() {
+  if (stationIp.length() && millis() - tResolve < 600000UL) return true;
+  tResolve = millis();
+  IPAddress ip = MDNS.queryHost(STATION_HOST, 2000);
+  if (ip != IPAddress((uint32_t)0)) { stationIp = ip.toString(); return true; }
+  if (strlen(STATION_IP)) { stationIp = STATION_IP; return true; }
+  return stationIp.length() > 0;
+}
+bool httpGetJson(const char* path, JsonDocument& doc, uint32_t timeoutMs = 6000) {
+  if (WiFi.status() != WL_CONNECTED || !resolveStation()) return false;
+  HTTPClient http; http.setTimeout(timeoutMs);
+  if (!http.begin("http://" + stationIp + path)) return false;
+  int code = http.GET();
+  bool ok = false;
+  if (code == 200) ok = !deserializeJson(doc, http.getStream());
+  else { stationIp = ""; }   // re-resolve next time
+  http.end();
+  return ok;
+}
+float jf(JsonVariantConst v) { return v.isNull() ? NAN : v.as<float>(); }
+
+bool pollCurrent() {
+  JsonDocument doc;
+  if (!httpGetJson("/api/current", doc)) return false;
+  cur.t = jf(doc["t_c"]); cur.rh = jf(doc["rh"]); cur.dew = jf(doc["dew_c"]); cur.feels = jf(doc["feels_c"]);
+  cur.p = jf(doc["p_hpa"]); cur.trend = jf(doc["trend_hpa"]); cur.boxT = jf(doc["bmp_t_c"]);
+  cur.wind = jf(doc["wind_ms"]); cur.avg = jf(doc["wind_avg_ms"]); cur.gust = jf(doc["gust_ms"]); cur.dir = jf(doc["wind_dir_avg"]);
+  cur.rainHr = jf(doc["rain_hr_mm"]); cur.rainDay = jf(doc["rain_day_mm"]); cur.rainRate = jf(doc["rain_rate_mmh"]);
+  cur.uvi = jf(doc["uvi"]); cur.lux = jf(doc["lux"]);
+  strlcpy(cur.dirName, doc["wind_dir_name"] | "--", sizeof(cur.dirName));
+  cur.rssi = doc["rssi"] | 0;
+  cur.okSht = doc["sensors"]["sht"] | 0; cur.okBmp = doc["sensors"]["bmp"] | 0; cur.okLtr = doc["sensors"]["ltr"] | 0;
+  cur.nTide = 0;
+  for (JsonObjectConst e : doc["tides"].as<JsonArrayConst>()) {
+    if (cur.nTide >= 6) break;
+    cur.tideT[cur.nTide] = (time_t)(e["t"] | 0UL); cur.tideTy[cur.nTide] = ((const char*)(e["ty"] | "H"))[0]; cur.tideFt[cur.nTide] = e["ft"] | 0.0f; cur.nTide++;
+  }
+  haveCur = true; lastCurOk = millis();
+  return true;
+}
+bool pollHistory() {
+  JsonDocument doc;
+  if (!httpGetJson("/api/history", doc, 10000)) return false;
+  const char* keys[NSER + 1] = {"t", "rh", "p", "wind", "rain", "uvi", "gust"};
+  histStep = doc["step"] | 300;
+  int n = 0;
+  for (int k = 0; k <= NSER; k++) {
+    JsonArrayConst a = doc[keys[k]].as<JsonArrayConst>();
+    int i = 0;
+    for (JsonVariantConst v : a) { if (i >= HN) break; hist[k][i++] = jf(v); }
+    if (k == 0) n = i;
+  }
+  histN = n; histOk = n > 0;
+  return histOk;
+}
+
+// ---------------------------------------------------------------- SD card logging
+bool sdOk = false; String sdMsg = "no card";
+uint32_t lastHourLogged = 0;
+void sdBegin() {
+  sdSpi.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
+  sdOk = SD.begin(SD_CS, sdSpi, 20000000);
+  sdMsg = sdOk ? "ok" : "no card";
+  if (sdOk && !SD.exists("/wx")) SD.mkdir("/wx");
+}
+void sdLogMinute() {
+  if (!sdOk || !haveCur) return;
+  time_t now = time(nullptr); if (now < 1700000000) return;
+  struct tm tmv; localtime_r(&now, &tmv); char name[40], day[12];
+  strftime(day, sizeof(day), "%Y%m%d", &tmv); snprintf(name, sizeof(name), "/wx/log_%s.csv", day);
+  bool fresh = !SD.exists(name);
+  File f = SD.open(name, FILE_APPEND); if (!f) { sdOk = false; sdMsg = "write error"; return; }
+  if (fresh) f.println("epoch,t_c,rh,p_hpa,wind_avg_ms,gust_ms,wind_dir,rain_day_mm,rain_rate_mmh,uvi,lux");
+  f.printf("%lu,%.2f,%.1f,%.2f,%.2f,%.2f,%.0f,%.2f,%.2f,%.2f,%.0f\n", (unsigned long)now, cur.t, cur.rh, cur.p, cur.avg, cur.gust, cur.dir, cur.rainDay, cur.rainRate, cur.uvi, cur.lux);
+  f.close();
+}
+void sdLogHourly() {   // one row per hour, used by the 7 day chart
+  if (!sdOk || !haveCur) return;
+  time_t now = time(nullptr); if (now < 1700000000) return;
+  uint32_t hr = now / 3600; if (hr == lastHourLogged) return; lastHourLogged = hr;
+  File f = SD.open("/wx/hourly.csv", FILE_APPEND); if (!f) return;
+  f.printf("%lu,%.2f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f\n", (unsigned long)now, cur.t, cur.rh, cur.p, cur.avg, cur.rainHr, cur.uvi, cur.gust);
+  f.close();
+}
+void loadWeek() {   // last 168 hourly rows into week[]
+  weekN = 0; if (!sdOk) return;
+  File f = SD.open("/wx/hourly.csv"); if (!f) return;
+  size_t sz = f.size(), start = sz > 14000 ? sz - 14000 : 0; f.seek(start); if (start) f.readStringUntil('\n');
+  static float rows[WN][8]; int n = 0;
+  while (f.available()) {
+    String l = f.readStringUntil('\n'); float v[8]; int c = 0; const char* p = l.c_str();
+    while (c < 8 && *p) { v[c++] = atof(p); const char* q = strchr(p, ','); if (!q) break; p = q + 1; }
+    if (c < 8) continue;
+    if (n == WN) { memmove(rows[0], rows[1], sizeof(float) * 8 * (WN - 1)); n--; }
+    memcpy(rows[n++], v, sizeof(v));
+  }
+  f.close();
+  for (int i = 0; i < n; i++) {   // file order: t, rh, p, wind, rain, uvi, gust
+    week[S_T][i] = rows[i][1]; week[S_RH][i] = rows[i][2]; week[S_P][i] = rows[i][3]; week[S_WIND][i] = rows[i][4];
+    week[S_RAIN][i] = rows[i][5]; week[S_UV][i] = rows[i][6]; week[NSER][i] = rows[i][7];
+  }
+  weekN = n;
+}
+
+// ---------------------------------------------------------------- ThingSpeak upload
+String tsMsg = "off"; uint32_t lastUploadOk = 0;
+void uploadThingSpeak() {
+  if (!strlen(THINGSPEAK_WRITE_KEY)) return;
+  if (!haveCur || WiFi.status() != WL_CONNECTED) { tsMsg = "waiting"; return; }
+  WiFiClientSecure client; client.setInsecure();   // public weather numbers, write-only key
+  HTTPClient http; http.setTimeout(8000);
+  if (!http.begin(client, "https://api.thingspeak.com/update")) { tsMsg = "begin failed"; return; }
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  String body = "api_key=" THINGSPEAK_WRITE_KEY;
+  float f[8] = {cur.t, cur.rh, cur.p, cur.avg, cur.gust, cur.dir, cur.rainDay, cur.uvi};
+  for (int i = 0; i < 8; i++) if (!isnan(f[i])) { body += "&field"; body += i + 1; body += '='; body += String(f[i], 2); }
+  int code = http.POST(body); String resp = code > 0 ? http.getString() : "";
+  http.end();
+  if (code == 200 && resp.toInt() > 0) { tsMsg = "ok"; lastUploadOk = millis(); }
+  else tsMsg = code > 0 ? ("rejected " + String(code) + " " + resp) : ("failed " + String(code));
+}
+
+// ---------------------------------------------------------------- UI
+enum { SCR_NOW, SCR_CHART, SCR_STATUS };
+int screen = SCR_NOW, selSeries = S_T, selRange = 4;   // range index into rangeH
+const int rangeH[6] = {1, 3, 6, 12, 24, 168};
+const char* rangeName[6] = {"1h", "3h", "6h", "12h", "24h", "7d"};
+bool dirty = true; int crossIdx = -1;
+const int TOP = 44, BOT = 420;    // content area y range; tab bar below
+
+String clockStr() {
+  time_t n = time(nullptr); if (n < 1700000000) return "--:--";
+  struct tm t; localtime_r(&n, &t); char b[24]; strftime(b, sizeof(b), "%a %b %d  %H:%M", &t); return String(b);
+}
+void text(const String& s, int x, int y, const lgfx::IFont* f, uint32_t col, textdatum_t d = top_left) {
+  lcd.setFont(f); lcd.setTextColor(col); lcd.setTextDatum(d); lcd.drawString(s, x, y);
+}
+void drawTop() {
+  lcd.fillRect(0, 0, 800, TOP, BG);
+  text("Weather station", 14, 8, &fonts::FreeSansBold18pt7b, TXT);
+  text(clockStr(), 786, 12, &fonts::FreeSans12pt7b, DIM, top_right);
+  bool stale = !haveCur || millis() - lastCurOk > 30000;
+  lcd.fillCircle(560, 22, 7, stale ? BAD : GOOD);
+  text(stale ? "no data" : "live", 574, 12, &fonts::FreeSans9pt7b, DIM);
+}
+void drawTabs() {
+  const char* names[3] = {"Now", "Charts", "Status"};
+  lcd.fillRect(0, BOT, 800, 480 - BOT, BG);
+  for (int i = 0; i < 3; i++) {
+    int x = 10 + i * 262; bool on = screen == i;
+    lcd.fillRoundRect(x, BOT + 6, 252, 48, 10, on ? ACC : CARD);
+    text(names[i], x + 126, BOT + 30, &fonts::FreeSansBold12pt7b, on ? BG : TXT, middle_center);
+  }
+}
+void tile(int x, int y, int w, int h, const char* label, const String& big, const String& small = "", uint32_t col = TXT) {
+  lcd.fillRoundRect(x, y, w, h, 12, CARD);
+  text(label, x + 14, y + 10, &fonts::FreeSans9pt7b, DIM);
+  text(big, x + 14, y + 36, &fonts::FreeSansBold24pt7b, col);
+  if (small.length()) text(small, x + 14, y + h - 30, &fonts::FreeSans9pt7b, DIM);
+}
+void drawCompass(int cx, int cy, int r, float deg) {
+  lcd.drawCircle(cx, cy, r, DIM);
+  const char* n[4] = {"N", "E", "S", "W"};
+  for (int i = 0; i < 4; i++) { float a = i * 90 * DEG_TO_RAD; text(n[i], cx + sinf(a) * (r - 11), cy - cosf(a) * (r - 11), &fonts::FreeSans9pt7b, DIM, middle_center); }
+  if (isnan(deg)) return;
+  float a = deg * DEG_TO_RAD, ca = cosf(a), sa = sinf(a);   // arrow points to where the wind comes from
+  int tx = cx + sa * (r - 22), ty = cy - ca * (r - 22);
+  int bx = cx - sa * 14, by = cy + ca * 14;
+  lcd.fillTriangle(tx, ty, bx + ca * 9, by + sa * 9, bx - ca * 9, by - sa * 9, ACC);
+}
+String nextTide() {
+  time_t n = time(nullptr);
+  for (int i = 0; i < cur.nTide; i++) if (cur.tideT[i] > n) {
+    struct tm t; localtime_r(&cur.tideT[i], &t); char b[40];
+    snprintf(b, sizeof(b), "%s %d:%02d %s", cur.tideTy[i] == 'H' ? "High" : "Low", t.tm_hour % 12 == 0 ? 12 : t.tm_hour % 12, t.tm_min, t.tm_hour >= 12 ? "pm" : "am");
+    return String(b) + (usUnits ? String("  ") + String(cur.tideFt[i], 1) + " ft" : String("  ") + String(cur.tideFt[i] * 0.3048f, 2) + " m");
+  }
+  return "--";
+}
+void drawNow() {
+  lcd.fillRect(0, TOP, 800, BOT - TOP, BG);
+  if (!haveCur) { text("Waiting for the station...", 400, 230, &fonts::FreeSans18pt7b, DIM, middle_center); return; }
+  const int W = 188, H = 176, G = 10, X0 = 10, Y0 = TOP + 6;
+  String tr = isnan(cur.trend) ? "" : String(cur.trend >= 0 ? "+" : "") + String(usUnits ? cur.trend * 0.02953f : cur.trend, usUnits ? 3 : 1) + (usUnits ? " inHg / 3h" : " hPa / 3h");
+  tile(X0, Y0, W, H, "Temperature", fmt(S_T, cur.t, false), String("feels ") + fmt(S_T, cur.feels, false) + "  dew " + fmt(S_T, cur.dew, false), cur.t > 30 ? WARM : TXT);
+  tile(X0 + (W + G), Y0, W, H, "Humidity", fmt(S_RH, cur.rh, false) + "%", "");
+  tile(X0 + 2 * (W + G), Y0, W, H, "Pressure", fmt(S_P, cur.p, false), String(unitOf(S_P)) + "   " + tr);
+  // wind tile spans two columns on the right
+  int wx = X0 + 3 * (W + G), ww = 800 - 10 - wx;
+  lcd.fillRoundRect(wx, Y0, ww, H * 2 + G, 12, CARD);
+  text("Wind", wx + 14, Y0 + 10, &fonts::FreeSans9pt7b, DIM);
+  text(fmt(S_WIND, cur.avg, false), wx + 14, Y0 + 36, &fonts::FreeSansBold24pt7b);
+  text(String(unitOf(S_WIND)) + " avg", wx + 14, Y0 + 80, &fonts::FreeSans9pt7b, DIM);
+  text(String("gust ") + fmt(S_WIND, cur.gust), wx + 14, Y0 + 106, &fonts::FreeSans12pt7b);
+  text(String("now ") + fmt(S_WIND, cur.wind), wx + 14, Y0 + 136, &fonts::FreeSans9pt7b, DIM);
+  drawCompass(wx + ww / 2, Y0 + 250, 78, cur.dir);
+  text(String(cur.dirName) + (isnan(cur.dir) ? String("") : String(" ") + String((int)cur.dir) + " deg"), wx + ww / 2, Y0 + 350, &fonts::FreeSansBold12pt7b, TXT, middle_center);
+  int y2 = Y0 + H + G;
+  tile(X0, y2, W, H, "Rain today", usUnits ? String(cur.rainDay / 25.4f, 2) : String(cur.rainDay, 1), String(usUnits ? "in" : "mm") + "   last hr " + (usUnits ? String(cur.rainHr / 25.4f, 2) : String(cur.rainHr, 1)));
+  tile(X0 + (W + G), y2, W, H, "UV index", isnan(cur.uvi) ? "--" : String(cur.uvi, 1), isnan(cur.lux) ? "" : String(cur.lux, 0) + " lux", cur.uvi >= 6 ? WARM : TXT);
+  lcd.fillRoundRect(X0 + 2 * (W + G), y2, W, H, 12, CARD);
+  text("Next tide", X0 + 2 * (W + G) + 14, y2 + 10, &fonts::FreeSans9pt7b, DIM);
+  text(nextTide(), X0 + 2 * (W + G) + 14, y2 + 50, &fonts::FreeSans9pt7b, TXT);
+  text("Mattapoisett", X0 + 2 * (W + G) + 14, y2 + H - 30, &fonts::FreeSans9pt7b, DIM);
+}
+
+// -------- charts
+Series activeSeries() {
+  bool wk = selRange == 5;
+  Series s; s.v = wk ? week[selSeries] : hist[selSeries]; s.v2 = selSeries == S_WIND ? (wk ? week[NSER] : hist[NSER]) : nullptr;
+  s.n = wk ? weekN : histN; s.step = wk ? 3600 : histStep; return s;
+}
+void drawChart() {
+  lcd.fillRect(0, TOP, 800, BOT - TOP, BG);
+  // series buttons (left column)
+  for (int i = 0; i < NSER; i++) {
+    int y = TOP + 4 + i * 56; bool on = i == selSeries;
+    lcd.fillRoundRect(8, y, 150, 50, 8, on ? ACC : CARD);
+    text(serName[i], 83, y + 25, &fonts::FreeSans9pt7b, on ? BG : TXT, middle_center);
+  }
+  // range buttons (top row)
+  for (int i = 0; i < 6; i++) {
+    int x = 172 + i * 104; bool on = i == selRange;
+    lcd.fillRoundRect(x, TOP + 4, 96, 40, 8, on ? ACC : CARD);
+    text(rangeName[i], x + 48, TOP + 24, &fonts::FreeSansBold12pt7b, on ? BG : TXT, middle_center);
+  }
+  Series s = activeSeries();
+  int want = selRange == 5 ? 168 : rangeH[selRange] * 3600 / (int)s.step;
+  int n = min(want, s.n), off = s.n - n;
+  int px = 220, py = TOP + 64, pw = 560, ph = BOT - py - 30;
+  lcd.fillRoundRect(166, TOP + 52, 628, BOT - TOP - 56, 10, CARD);
+  if (n < 2) {
+    text(selRange == 5 && !sdOk ? "7 day view needs the SD card" : "Not enough data yet", 480, TOP + 200, &fonts::FreeSans12pt7b, DIM, middle_center);
+    return;
+  }
+  float lo = 1e9, hi = -1e9;
+  for (int i = 0; i < n; i++) for (int k = 0; k < 2; k++) {
+    const float* a = k ? s.v2 : s.v; if (!a) continue; float v = a[off + i]; if (isnan(v)) continue;
+    v = cvt(selSeries, v); lo = min(lo, v); hi = max(hi, v);
+  }
+  if (lo > hi) { text("No readings", 480, TOP + 200, &fonts::FreeSans12pt7b, DIM, middle_center); return; }
+  if (selSeries == S_RAIN || selSeries == S_UV || selSeries == S_WIND) lo = min(lo, 0.0f);
+  if (hi - lo < 0.01f) { hi += 0.5f; lo -= 0.5f; }
+  float pad = (hi - lo) * 0.08f; hi += pad; if (lo != 0) lo -= pad;
+  for (int g = 0; g <= 4; g++) {
+    int y = py + ph - ph * g / 4; lcd.drawFastHLine(px, y, pw, lcd.color565(50, 58, 72));
+    text(String(lo + (hi - lo) * g / 4, hi - lo < 5 ? 2 : (hi - lo < 50 ? 1 : 0)), px - 6, y, &fonts::FreeSans9pt7b, DIM, middle_right);
+  }
+  // time labels
+  time_t nowT = time(nullptr);
+  for (int g = 0; g <= 4; g++) {
+    int x = px + pw * g / 4; long back = (long)(n - 1) * s.step * (4 - g) / 4; time_t tt = nowT - back; struct tm t; localtime_r(&tt, &t); char b[16];
+    if (selRange == 5) strftime(b, sizeof(b), "%a %d", &t); else strftime(b, sizeof(b), "%H:%M", &t);
+    text(b, x, py + ph + 6, &fonts::FreeSans9pt7b, DIM, top_center);
+  }
+  for (int k = 1; k >= 0; k--) {
+    const float* a = k ? s.v2 : s.v; if (!a) continue; uint32_t col = k ? WARM : ACC;
+    int lx = -1, ly = 0;
+    for (int i = 0; i < n; i++) {
+      float v = a[off + i]; if (isnan(v)) { lx = -1; continue; }
+      int x = px + (int)((long)pw * i / (n - 1)), y = py + ph - (int)((cvt(selSeries, v) - lo) / (hi - lo) * ph);
+      if (lx >= 0) { lcd.drawLine(lx, ly, x, y, col); lcd.drawLine(lx, ly + 1, x, y + 1, col); }
+      lx = x; ly = y;
+    }
+  }
+  String head = String(serName[selSeries]) + " (" + unitOf(selSeries) + ")";
+  if (selSeries == S_WIND) head += "  blue avg, orange gust";
+  text(head, px, TOP + 54, &fonts::FreeSans9pt7b, DIM);
+  if (crossIdx >= 0 && crossIdx < n) {
+    int x = px + (int)((long)pw * crossIdx / (n - 1)); lcd.drawFastVLine(x, py, ph, TXT);
+    time_t tt = nowT - (long)(n - 1 - crossIdx) * s.step; struct tm t; localtime_r(&tt, &t); char b[32]; strftime(b, sizeof(b), selRange == 5 ? "%a %H:%M" : "%H:%M", &t);
+    String r = String(b) + "   " + fmt(selSeries, s.v[off + crossIdx]); if (s.v2) r += "   gust " + fmt(selSeries, s.v2[off + crossIdx]);
+    text(r, px + pw, TOP + 54, &fonts::FreeSansBold12pt7b, TXT, top_right);
+  }
+}
+void chartTouch(int x) {
+  Series s = activeSeries(); int want = selRange == 5 ? 168 : rangeH[selRange] * 3600 / (int)s.step; int n = min(want, s.n);
+  if (n < 2) return; int idx = constrain((x - 220) * (n - 1) / 560, 0, n - 1);
+  if (idx != crossIdx) { crossIdx = idx; drawChart(); }
+}
+
+// -------- status
+void drawStatus() {
+  lcd.fillRect(0, TOP, 800, BOT - TOP, BG);
+  int y = TOP + 8; auto row = [&](const char* k, const String& v, uint32_t c = TXT) { text(k, 24, y, &fonts::FreeSans12pt7b, DIM); text(v, 260, y, &fonts::FreeSans12pt7b, c); y += 34; };
+  row("Wi-Fi", WiFi.status() == WL_CONNECTED ? WiFi.SSID() + "  " + String(WiFi.RSSI()) + " dBm" : String("not connected"), WiFi.status() == WL_CONNECTED ? GOOD : BAD);
+  row("This display", WiFi.localIP().toString());
+  row("Station", stationIp.length() ? stationIp : String("not found"), stationIp.length() ? TXT : BAD);
+  row("Last reading", haveCur ? String((millis() - lastCurOk) / 1000) + " s ago" : String("never"), haveCur && millis() - lastCurOk < 30000 ? GOOD : BAD);
+  row("Station sensors", haveCur ? String("SHT41 ") + (cur.okSht ? "ok" : "MISSING") + "   BMP580 " + (cur.okBmp ? "ok" : "MISSING") + "   LTR390 " + (cur.okLtr ? "ok" : "MISSING") : String("--"));
+  row("SD card log", sdMsg, sdOk ? GOOD : BAD);
+  row("ThingSpeak", strlen(THINGSPEAK_WRITE_KEY) ? tsMsg + (lastUploadOk ? "   last ok " + String((millis() - lastUploadOk) / 1000) + " s ago" : String("")) : String("not set up (add THINGSPEAK_WRITE_KEY)"), tsMsg == "ok" ? GOOD : (strlen(THINGSPEAK_WRITE_KEY) ? WARM : DIM));
+  lcd.fillRoundRect(24, y + 12, 300, 52, 10, CARD);
+  text(usUnits ? "Units: F  mph  inHg  in" : "Units: C  m/s  hPa  mm", 174, y + 38, &fonts::FreeSans12pt7b, TXT, middle_center);
+  text("tap to change", 340, y + 38, &fonts::FreeSans9pt7b, DIM, middle_left);
+}
+
+void redraw() {
+  drawTop();
+  if (screen == SCR_NOW) drawNow(); else if (screen == SCR_CHART) drawChart(); else drawStatus();
+  drawTabs(); dirty = false;
+}
+void onTap(int x, int y) {
+  if (y >= BOT) {
+    int i = constrain((x - 10) / 262, 0, 2);
+    if (i != screen) { screen = i; crossIdx = -1; if (screen == SCR_CHART && selRange == 5) loadWeek(); dirty = true; }
+    return;
+  }
+  if (screen == SCR_CHART) {
+    if (x < 162) { int i = (y - TOP - 4) / 56; if (i >= 0 && i < NSER) { selSeries = i; crossIdx = -1; dirty = true; } }
+    else if (y < TOP + 48) { int i = (x - 172) / 104; if (i >= 0 && i < 6) { selRange = i; crossIdx = -1; if (i == 5) loadWeek(); dirty = true; } }
+    else chartTouch(x);
+  } else if (screen == SCR_STATUS) {
+    if (y > TOP + 8 + 34 * 7 && x < 330) { usUnits = !usUnits; prefs.putBool("us", usUnits); dirty = true; }
+  } else if (screen == SCR_NOW) {
+    if (y < TOP + 6 + 176 * 2 + 10) { usUnits = !usUnits; prefs.putBool("us", usUnits); dirty = true; }   // tap any tile to swap units
+  }
+}
+
+// ---------------------------------------------------------------- main
+void setup() {
+  Serial.begin(115200);
+  lcd.init(); lcd.setRotation(0); lcd.setBrightness(200); lcd.fillScreen(BG);
+  text("Starting...", 400, 240, &fonts::FreeSans18pt7b, DIM, middle_center);
+  prefs.begin("disp", false); usUnits = prefs.getBool("us", DEFAULT_US_UNITS);
+  sdBegin();
+  WiFi.mode(WIFI_STA); WiFi.setHostname("weatherdisplay"); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(250);
+  configTzTime(TZ_POSIX, "pool.ntp.org", "time.nist.gov");
+  MDNS.begin("weatherdisplay");
+  if (sdOk) loadWeek();
+  redraw();
+}
+
+void loop() {
+  static uint32_t tPoll = 0, tHist = 0, tUp = 0, tLog = 0, tClock = 0, tWifi = 0, tNow = 0;
+  static bool wasDown = false; static int lastX = 0;
+  uint32_t now = millis();
+  // touch
+  int32_t tx, ty; bool down = lcd.getTouch(&tx, &ty) > 0;
+  if (down && !wasDown) onTap(tx, ty);
+  else if (down && screen == SCR_CHART && ty > TOP + 48 && ty < BOT && tx > 166 && tx != lastX) { chartTouch(tx); }
+  if (down) lastX = tx; wasDown = down;
+  // network jobs
+  if (WiFi.status() != WL_CONNECTED) { if (now - tWifi > 15000) { tWifi = now; WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD); } }
+  else {
+    if (now - tPoll >= POLL_MS || tPoll == 0) { tPoll = now; if (pollCurrent() && screen == SCR_NOW) dirty = true; }
+    if (!histOk ? now - tHist >= 15000 : now - tHist >= HISTORY_MS) { tHist = now; if (pollHistory() && screen == SCR_CHART && selRange < 5 && crossIdx < 0) dirty = true; }
+    if (now - tUp >= UPLOAD_MS && haveCur && now - lastCurOk < 30000) { tUp = now; uploadThingSpeak(); if (screen == SCR_STATUS) dirty = true; }
+  }
+  if (now - tLog >= 60000 && haveCur && now - lastCurOk < 30000) { tLog = now; sdLogMinute(); sdLogHourly(); }
+  if (now - tClock >= 20000) { tClock = now; drawTop(); if (screen == SCR_STATUS) dirty = true; }
+  if (dirty) redraw();
+  delay(15);
+}

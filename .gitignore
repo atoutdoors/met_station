@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 # keep real Wi-Fi credentials out of the repo
 firmware/weather_station/config_local.h
+firmware/display/config_local.h
