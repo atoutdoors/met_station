@@ -19,7 +19,7 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 | `display_frame/` | Template for a wooden frame (from the earlier e-ink display plan; not used by the touchscreen) |
 
 ## Rev 1 PCB (future builds)
-`hardware/pcb/` has a two-layer PCB with the same circuit as the perfboard (70 x 55 mm, Gerbers for PCBWay, BOM, netlist). Differences: screw terminals for the sensors, two Qwiic ports on the top edge and a pad for an optional ADS1115 (better wind vane accuracy), D2 spaced wider, three #4-40 mounting holes. Not yet built or tested; the perfboard remains the working build.
+`hardware/pcb/` has a two-layer PCB with the same circuit as the perfboard (70 x 55 mm, Gerbers for PCBWay, BOM, netlist). Differences: screw terminals for the sensors, two Qwiic ports on the top edge and a pad for an optional ADS1115 (better wind vane accuracy), D2 spaced wider, three #4-40 mounting holes. Boards and parts ordered Dec 28, 2026; not yet built or tested. The perfboard remains the working build.
 
 ## Printed parts (PETG, Bambu A1 mini bed)
 

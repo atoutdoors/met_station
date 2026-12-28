@@ -141,7 +141,7 @@ s += [PageBreak(), Paragraph('3. Electronics board', H),
       Paragraph('A two-layer 70 \u00d7 55 mm PCB carries the same circuit (files in hardware/pcb: Gerbers, BOM, netlist, PCBWay settings). Sensor wires land on screw terminals TB1\u2013TB3 and J1 is the 12 V terminal. J2 and J3 are side-entry JST SH 4-pin Qwiic ports on the top edge (cable order GND, 3V3, SDA, SCL). The XIAO plugs into two 1\u00d77 female headers, USB-C at the bottom edge, and three #4-40 holes mount the board. Capacitor values and diode numbers are on the silkscreen.', P),
       Image('preview_top.png', width=400, height=400 * 55 / 70),
       Paragraph('<b>Optional ADS1115.</b> The ESP32-C3 ADC separates only about 12 of the 16 vane positions. An ADS1115 breakout on a Qwiic port with its A0 wired to the ADS A0 pad fixes that; the firmware finds it at 0x48 and uses it automatically (/api/debug shows vane_ads 1). Repeat the vane calibration after adding it. Not yet tested.', P),
-      Paragraph('<b>Not yet built.</b> The PCB is checked in software only. Compare the JST footprint with the JST drawing, check the R-78HB pinout against its datasheet, verify the cable pin order with a meter, and inspect the Gerbers in the PCBWay viewer before ordering. Solder low parts first, headers and terminals last, and check 12 V to GND and 5V before the XIAO goes in.', P)]
+      Paragraph('<b>Ordered, not yet built.</b> The PCBs and parts were ordered on Dec 28, 2026. The PCB is checked in software only. Compare the JST footprint with the JST drawing, check the R-78HB pinout against its datasheet, verify the cable pin order with a meter, and inspect the Gerbers in the PCBWay viewer before ordering. Solder low parts first, headers and terminals last, and check 12 V to GND and 5V before the XIAO goes in.', P)]
 
 # ---------------------------------------------------------------- 4 mechanical
 s += [PageBreak(), Paragraph('4. Mechanical parts', H),
@@ -235,7 +235,7 @@ s += nl(['Compare temperature, humidity and pressure with a reference, and wind 
          'Check Wi-Fi range from the mast (the XIAO antenna must be fitted and clear of metal).',
          'Hose-test the shield and check the SHT41 bracket fit.',
          'Calibrate the UV and light window factors on a clear day.',
-         'PCB: verify the JST footprint, R-78HB pinout and cable order before the first run; test the ADS1115 option.',
+         'PCB (ordered Dec 28): on arrival, verify the JST footprint, R-78HB pinout and cable order before the first run, then build one board and test it; test the ADS1115 option.',
          'Confirm DigiKey part numbers and stock (the BMP580 is new).'])
 s += [Paragraph('Photos', H2)]
 row = Table([[photo('photos/mast.jpg', 150, 2016 / 1512), photo('photos/shield.jpg', 150, 2016 / 1512)],
