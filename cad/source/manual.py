@@ -59,7 +59,7 @@ s += [Paragraph('1. Design and parts', H),
            ['47 \u00b5F 10 V capacitor', 'P14478-ND', '2', '0.74', 'Bulk on 3V3 and 5 V'],
            ['BAT85 Schottky diode', 'BAT85S-TAPCT-ND', '6', '1.83', 'Input clamps'],
            ['12 V input: Phoenix 1935161 terminal; RXEF020 fuse; P6KE36A TVS; 3 \u00d7 1N5819; 10 \u00b5F 63 V cap; 1N4734A zener; RECOM R-78HB5.0-0.5', '277-1667-ND, RXEF020HF-ND, P6KE36ALFCT-ND, 1N5819-TPCT-ND, P19534CT-ND, 1N4734AFS-ND, 945-1061-ND', '1 set', 'about 25', 'Protects and regulates the 12 V input (section 3.1)']], [150, 135, 36, 46, 101]),
-      Paragraph('<b>Cost:</b> about $170 for the electronics plus about $9 shipping and tariff (about $8 less without the BMP580). Rods, nuts, screws, PTFE and filament are extra. The optional touch display (section 7) is about $60 to $75 more.', P),
+      Paragraph('<b>Cost:</b> about $170 for the electronics plus about $9 shipping and tariff (about $8 less without the BMP580). Rods, nuts, screws, PTFE and filament are extra. The optional touch display (section 7) is about $60 to $90 more.', P),
       Paragraph('Bought separately', H2)]
 s += bl(['<b>Shield:</b> 3 \u00d7 M3 rod about 60 mm with 6 nuts; 4 \u00d7 #4-40 \u00d7 1/2 in screws and nuts; 2 \u00d7 M4 \u00d7 25 mm bolts and nuts; 2 \u00d7 M2.5 screws and nuts.',
          '<b>UV housing and box clamp:</b> 3 mm threaded rod about 30 mm with nuts (one length each); 4 \u00d7 M3 screws for the box plate; 4 \u00d7 M2 self-tapping screws about 6 mm; a 30 \u00d7 22 mm piece of 0.5\u20131 mm white PTFE sheet.',
@@ -248,19 +248,20 @@ s += [row, Spacer(1, 6), row2]
 
 # ---------------------------------------------------------------- 7 display
 s += [Paragraph('7. Next: indoor touch display', H),
-      Paragraph('An indoor touchscreen shows the readings, charts them, logs them to an SD card and uploads them to a free cloud service so they can be read away from home. The firmware is in firmware/display. It is written but has not been compiled or run on the hardware yet.', P)]
-s += bl(['<b>Hardware:</b> Elecrow CrowPanel ESP32 7.0 in HMI (ESP32-S3, 800 \u00d7 480 capacitive touch, microSD slot), about $45 to $60. It needs only USB power. No Pi is needed. Hardware revisions differ, so the panel pins live in one file (display_config.h) that may need adjusting.',
+      Paragraph('An indoor touchscreen shows the readings, charts them, logs them to an SD card and uploads them to a free cloud service so they can be read away from home. The firmware is in firmware/display. The panel, SD card and USB-C supply have been ordered (Dec 28, 2026). The firmware is written but has not been compiled or run on the hardware yet.', P)]
+s += bl(['<b>Hardware:</b> Elecrow CrowPanel ESP32 7.0 in HMI, model DIS08070H (ESP32-S3, 800 \u00d7 480 capacitive touch, microSD slot), about $30 to $60 depending on the seller. Do not buy the \u201cAdvance\u201d model. It needs only USB power. No Pi is needed. Hardware revisions differ, so note the revision printed on the back; the panel pins live in one file (display_config.h) that may need adjusting.',
          '<b>Screens:</b> Now (tiles and wind compass; tap to swap units), Charts (six series, 1 h to 24 h from the station and 7 d from the SD log, touch or drag to read values) and Status.',
          '<b>Data:</b> the display reads /api/current every 5 s and /api/history every 5 min, and writes a CSV row each minute plus an hourly file for the 7 day chart.',
          '<b>Away from home:</b> it uploads once a minute to a free ThingSpeak channel (8 fields: temperature, humidity, pressure, wind average, gust, direction, rain today, UV). The channel is read from any phone or computer while signed in. No data is uploaded when the display is off or the internet is down. Tailscale is not available on an ESP32.',
+         '<b>Frame:</b> a wooden frame you build yourself. The panel module is about 153.84 \u00d7 85.63 mm (listing figure; measure the real board). Use a 1/4 in front plate with a window slightly smaller than the active area, a ring of 3/4 \u00d7 1 in strips about 1-1/2 in deep, and a screwed 1/4 in back plate. Rest the panel against the front plate on 1/8 in foam pads with small glued blocks behind it, so nothing presses on the glass. Cut a notch for the USB-C cable, a slot to reach the microSD card, and vent slots at the top of the back plate. Measure the board thickness and port positions before cutting.',
          '<b>Setup:</b> create the ThingSpeak channel, put the Wi-Fi details and write key in config_local.h, insert a FAT32 microSD card, and upload with the Arduino IDE or PlatformIO (firmware/display/README.md).'])
 s += [Paragraph('Parts (prices approximate, not checked)', H2),
       tbl([['Item', 'Notes', 'Each'],
            ['Elecrow CrowPanel ESP32 7.0 in HMI', 'ESP32-S3 N4R8, 800 \u00d7 480, GT911 touch', 'about $45\u201360'],
            ['microSD card', '8 to 32 GB, FAT32', 'about $8'],
            ['USB-C supply', '5 V, 1 A or more', 'about $8'],
-           ['ThingSpeak', 'Free tier', '$0']], [190, 190, 88]),
-      Paragraph('<b>Total:</b> about $60 to $75. An old Android tablet showing http://weatherstation.local is a $0 alternative, but it cannot log or upload.', P)]
+           ['Wooden frame', 'Plywood or hardwood, foam, screws (self-built)', 'about $15'], ['ThingSpeak', 'Free tier', '$0']], [190, 190, 88]),
+      Paragraph('<b>Total:</b> about $60 to $90 with the frame. An old Android tablet showing http://weatherstation.local is a $0 alternative, but it cannot log or upload.', P)]
 
 def footer(c, d):
     c.setFont('Helvetica', 8.5); c.setFillGray(0.4); c.drawRightString(letter[0] - 72, 28, 'Rev 1 build manual \u00b7 %d' % d.page)
