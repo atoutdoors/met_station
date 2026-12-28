@@ -8,7 +8,7 @@ itself on your home Wi-Fi. Mast: 20 mm x 580 mm. Last updated 2026-12-22.
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Build manual (PDF, 31 pages) and the input board schematic |
+| `docs/` | Build manual (PDF, 37 pages) and the input board schematic |
 | `firmware/weather_station/` | Arduino sketch: `weather_station.ino`, `config.h`, `wx_math.h`, `dashboard.h`, `types.h`, plus a host-side maths test |
 | `cad/stl/` | Print-ready STLs, current versions only, grouped by assembly |
 | `cad/source/` | Python scripts that generate the STLs and manual |
