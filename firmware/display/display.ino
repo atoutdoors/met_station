@@ -196,6 +196,9 @@ void uploadThingSpeak() {
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
   String body = "api_key=" THINGSPEAK_WRITE_KEY;
   float f[8] = {cur.t, cur.rh, cur.p, cur.avg, cur.gust, cur.dir, cur.rainDay, cur.uvi};
+#if UPLOAD_US_UNITS
+  f[0] = f[0] * 9.0f / 5.0f + 32.0f; f[3] *= 2.23694f; f[4] *= 2.23694f; f[6] = isnan(f[6]) ? NAN : f[6] / 25.4f;   // F, mph, mph, inches (pressure stays in mbar = hPa)
+#endif
   for (int i = 0; i < 8; i++) if (!isnan(f[i])) { body += "&field"; body += i + 1; body += '='; body += String(f[i], 2); }
   int code = http.POST(body); String resp = code > 0 ? http.getString() : "";
   http.end();

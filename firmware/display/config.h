@@ -23,6 +23,7 @@
 #ifndef THINGSPEAK_WRITE_KEY
 #define THINGSPEAK_WRITE_KEY ""
 #endif
+#define UPLOAD_US_UNITS  1         // 1: upload F, mph, inches (pressure in mbar). 0: C, m/s, mm. Not affected by the on-screen unit toggle
 #define UPLOAD_MS        60000UL   // free tier allows one update per 15 s and 3 million messages a year
 
 #define POLL_MS          5000UL    // read /api/current

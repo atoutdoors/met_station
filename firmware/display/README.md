@@ -14,7 +14,7 @@ to ThingSpeak so the data can be read away from home. It does **not** need a Pi.
 
 ## ThingSpeak setup (free)
 1. Make an account at thingspeak.com and create a channel with these 8 fields:
-   1 Temperature C, 2 Humidity %, 3 Pressure hPa, 4 Wind avg m/s, 5 Gust m/s, 6 Wind dir deg, 7 Rain today mm, 8 UV index.
+   1 Temperature F, 2 Humidity %, 3 Pressure mbar, 4 Wind avg mph, 5 Gust mph, 6 Wind dir deg, 7 Rain today in, 8 UV index. (Set `UPLOAD_US_UNITS 0` in config.h for C, m/s and mm instead.)
 2. Open the channel's *API Keys* tab and copy the **Write API Key**.
 3. Put it in `config_local.h`: `#define THINGSPEAK_WRITE_KEY "XXXXXXXXXXXXXXXX"`.
 4. Keep the channel private and view it while signed in (the ThingSpeak app or website). Free limits: one update per 15 s, 3 million messages a year (this uses about 525,000).
