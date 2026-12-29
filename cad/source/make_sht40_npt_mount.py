@@ -16,7 +16,7 @@ def cy_(d,y0,y1,x,z,sec=32):       # cylinder along Y
 # ---------------- parameters ----------------
 BORE=12.0                       # cable bore through stem
 P=25.4/11.5                     # 1" NPT pitch 2.209 mm
-STEM_Z0, STEM_L = 12.0, 20.0    # stem base z, length (thread engagement ~ 20 mm)
+STEM_Z0, STEM_L = 11.0, 21.0    # stem base z, length (thread engagement ~ 20 mm)
 R_TIP=15.95                     # major radius at the tip (dia 31.9); taper 1:16 on diameter -> grows downward
 DEPTH=1.55                      # thread depth (printed-thread friendly, < theoretical 1.77)
 HEX_AF=36.0; HEX_Z=(6.0,12.0)   # wrench flats (1-1/2" wrench = 38 mm; use adjustable) 
