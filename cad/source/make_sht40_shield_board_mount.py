@@ -1,5 +1,5 @@
-"""SHT40 mast mount that carries an R.M. Young style radiation shield (female 1" NPT in its base).
-Mast clamp -> side arm -> hex + male 1" NPT stem pointing UP. The shield screws down onto the stem and rests on the hex.
+"""SHT40 board-mount (flat back plate, #10 screws) that carries an R.M. Young style radiation shield (female 1" NPT in its base).
+Flat back plate (4x #10 screws into a board/post face) -> side arm -> hex + male 1" NPT stem pointing UP. The shield screws down onto the stem and rests on the hex.
 A thin blade rises from the stem top into the shield; the SHT40 board sits on it with its long axis vertical so board+blade
 slide through the shield's 1" NPT opening. Cable goes down a 9 mm bore and out under the arm. Units mm, +Z up, prints as modelled."""
 import numpy as np, trimesh, math
@@ -37,7 +37,9 @@ def thread(z0,L,nt=240,dz=0.12):
     m=trimesh.Trimesh(V,np.array(F),process=True); m.fix_normals(); return m
 
 # ---------------- parameters ----------------
-MAST_OD=20.0; COLLAR_R=15.0; COLLAR_H=24.0; BOLT_D=3.4; NUT_AF=5.5
+PLATE_T=10.0; PLATE_W=44.0; PLATE_H=66.0   # back face at x=-10, front at x=0
+SCREW_D=5.3; CBORE_D=10.8; CBORE_DEPTH=4.5  # #10 clearance + pan-head counterbore
+HOLES_YZ=[(-13,32),(13,32),(-13,54),(13,54)]
 ARM=90.0; ARM_W=22.0; ARM_H=16.0; FLANGE_R=22.0           # stem axis is ARM mm from the mast axis
 HEX_AF=36.0; HEX_Z=(ARM_H,ARM_H+6.0)
 STEM_Z0=ARM_H+5.0; STEM_L=21.0; STEM_TOP=STEM_Z0+STEM_L
@@ -52,18 +54,19 @@ stem=thread(STEM_Z0,STEM_L)
 stem.apply_translation([ARM,0,0])
 parts=[stem]
 # mast collar with split clamp, ears at -x
-parts+= [cz(COLLAR_R,COLLAR_H,0,0,0,96), bx(ARM,ARM_W,ARM_H,ARM/2,0,0), cz(FLANGE_R,ARM_H,ARM,0,0,96)]
+parts+= [bx(PLATE_T,PLATE_W,PLATE_H,-PLATE_T/2,0,0), bx(ARM,ARM_W,ARM_H,ARM/2,0,0), cz(FLANGE_R,ARM_H,ARM,0,0,96)]
+# triangular gusset (plate to arm), kept clear of the screw holes
+g=trimesh.creation.extrude_triangulation if False else None
+gus=trimesh.creation.extrude_polygon(__import__('shapely.geometry',fromlist=['Polygon']).Polygon([(0,ARM_H-1),(0,ARM_H+22),(36,ARM_H-1)]),8.0)
+gus.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2,[1,0,0])); gus.apply_translation([0,4.0,0]); parts.append(gus)
 hexb=cylinder(radius=HEX_AF/math.sqrt(3),height=HEX_Z[1]-HEX_Z[0],sections=6); hexb.apply_translation([ARM,0,(HEX_Z[0]+HEX_Z[1])/2]); parts.append(hexb)
-parts.append(bx(11,18,COLLAR_H,-16.5,0,0))                    # clamp ears (x -22..-11, y +-9)
 # gusset under the shield seat: triangular web, arm to flange keeps stiffness (arm is 16 mm thick already)
 parts.append(bx(17.8,BLADE_Y[1]-BLADE_Y[0],zc+BOARD_L/2+2-(STEM_TOP-3),ARM,(BLADE_Y[0]+BLADE_Y[1])/2,STEM_TOP-3))
 body=U(parts)
-cuts=[bx(14,1.5,COLLAR_H+2,-17,0,-1),                         # slit from bore out through the ears
-      cz(MAST_OD/2+0.2,COLLAR_H+2,0,0,-1,96),
-      cy_(BOLT_D,-12,12,-16.5,COLLAR_H/2),
-      cz(BORE/2,STEM_TOP+2,ARM,BORE_Y,-1,48)]
-n=cylinder(radius=(NUT_AF+0.2)/math.sqrt(3),height=3.0,sections=6)                 # nut trap on +y ear
-n.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2,[1,0,0])); n.apply_translation([-16.5,7.6,COLLAR_H/2]); cuts.append(n)
+cuts=[cz(BORE/2,STEM_TOP+2,ARM,BORE_Y,-1,48)]
+for (hy,hz) in HOLES_YZ:
+    h=cylinder(radius=SCREW_D/2,height=PLATE_T+2,sections=32); h.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2,[0,1,0])); h.apply_translation([-PLATE_T/2,hy,hz]); cuts.append(h)
+    c=cylinder(radius=CBORE_D/2,height=CBORE_DEPTH+1,sections=40); c.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2,[0,1,0])); c.apply_translation([-CBORE_DEPTH/2+0.5,hy,hz]); cuts.append(c)
 for s in(-1,1): cuts.append(cy_(2.2,BLADE_Y[1]-3.0,BLADE_Y[1]+0.1,ARM,zc+s*HOLE_DZ,24))   # M2.5 pilots in blade
 body=D([body]+cuts)
 # fix: slit cut must run from bore to the outside; ensure the cut above also removes collar between bore and ears
@@ -71,4 +74,4 @@ print('watertight',body.is_watertight,'components',len(body.split(only_watertigh
 # envelope check: blade + board (board sits on y 4.5..9.1) must fit through the shield's opening
 env=math.hypot(BOARD_W/2,BLADE_Y[1]+1.6+3.0); print('board+blade corner radius %.1f mm (opening assumed %.1f)'%(env,OPEN_R))
 print('board centre z above base %.0f'%zc, 'total height %.0f'%(zc+BOARD_L/2+2))
-body.export('/home/claude/met_station/cad/stl/sht40_shield_mast_mount_rev2.stl')
+body.export('/home/claude/met_station/cad/stl/sht40_shield_board_mount_rev3.stl')
