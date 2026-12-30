@@ -18,6 +18,14 @@
 LGFX lcd;
 LGFX_Sprite cv(&lcd);   // everything is drawn off-screen here, then pushed once, so the panel never flashes
 Preferences prefs;
+// Wi-Fi details, ThingSpeak key and station IP live in flash (NVS). A real value in config_local.h / config.h is saved there;
+// a placeholder or empty value keeps whatever is already saved, so re-flashing with stock files never wipes them.
+String cfgSsid, cfgPass, cfgKey, cfgIp;
+static String keepSetting(const char* nvsKey, const char* compiled, const char* placeholder) {
+  String c = compiled;
+  if (c.length() && c != placeholder) { prefs.putString(nvsKey, c); return c; }
+  return prefs.getString(nvsKey, "");
+}
 SPIClass sdSpi(HSPI);
 
 // ---------------------------------------------------------------- data
@@ -88,7 +96,7 @@ bool resolveStation() {
   tResolve = millis();
   IPAddress ip = MDNS.queryHost(STATION_HOST, 2000);
   if (ip != IPAddress((uint32_t)0)) { stationIp = ip.toString(); return true; }
-  if (strlen(STATION_IP)) { stationIp = STATION_IP; return true; }
+  if (cfgIp.length()) { stationIp = cfgIp; return true; }
   return stationIp.length() > 0;
 }
 bool httpGetJson(const char* path, JsonDocument& doc, uint32_t timeoutMs = 6000) {
@@ -190,13 +198,13 @@ void loadWeek() {   // last 168 hourly rows into week[]
 // ---------------------------------------------------------------- ThingSpeak upload
 String tsMsg = "off"; uint32_t lastUploadOk = 0;
 void uploadThingSpeak() {
-  if (!strlen(THINGSPEAK_WRITE_KEY)) return;
+  if (!cfgKey.length()) return;
   if (!haveCur || WiFi.status() != WL_CONNECTED) { tsMsg = "waiting"; return; }
   WiFiClientSecure client; client.setInsecure();   // public weather numbers, write-only key
   HTTPClient http; http.setTimeout(8000);
   if (!http.begin(client, "https://api.thingspeak.com/update")) { tsMsg = "begin failed"; return; }
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
-  String body = "api_key=" THINGSPEAK_WRITE_KEY;
+  String body = "api_key=" + cfgKey;
   float f[8] = {cur.t, cur.rh, cur.p, cur.avg, cur.gust, cur.dir, cur.rainDay, cur.uvi};
 #if UPLOAD_US_UNITS
   f[0] = f[0] * 9.0f / 5.0f + 32.0f; f[3] *= 2.23694f; f[4] *= 2.23694f; f[6] = isnan(f[6]) ? NAN : f[6] / 25.4f;   // F, mph, mph, inches (pressure stays in mbar = hPa)
@@ -377,7 +385,7 @@ void drawStatus() {
   row("Last reading", haveCur ? String((millis() - lastCurOk) / 1000) + " s ago" : String("never"), haveCur && millis() - lastCurOk < 30000 ? GOOD : BAD);
   row("Station sensors", haveCur ? String("SHT41 ") + (cur.okSht ? "ok" : "MISSING") + "   BMP580 " + (cur.okBmp ? "ok" : "MISSING") + "   LTR390 " + (cur.okLtr ? "ok" : "MISSING") : String("--"));
   row("SD card log", sdMsg, sdOk ? GOOD : BAD);
-  row("ThingSpeak", strlen(THINGSPEAK_WRITE_KEY) ? tsMsg + (lastUploadOk ? "   last ok " + String((millis() - lastUploadOk) / 1000) + " s ago" : String("")) : String("not set up (add THINGSPEAK_WRITE_KEY)"), tsMsg == "ok" ? GOOD : (strlen(THINGSPEAK_WRITE_KEY) ? WARM : DIM));
+  row("ThingSpeak", cfgKey.length() ? tsMsg + (lastUploadOk ? "   last ok " + String((millis() - lastUploadOk) / 1000) + " s ago" : String("")) : String("not set up (add THINGSPEAK_WRITE_KEY)"), tsMsg == "ok" ? GOOD : (cfgKey.length() ? WARM : DIM));
   cv.fillRoundRect(24, y + 12, 300, 52, 10, CARD);
   text(usUnits ? "Units: F  mph  inHg  in" : "Units: C  m/s  hPa  mm", 174, y + 38, &fonts::FreeSans12pt7b, TXT, middle_center);
   text("tap to change", 340, y + 38, &fonts::FreeSans9pt7b, DIM, middle_left);
@@ -431,8 +439,10 @@ void setup() {
   cv.fillScreen(BG);
   text("Starting...", 400, 240, &fonts::FreeSans18pt7b, DIM, middle_center); cv.pushSprite(0, 0);
   prefs.begin("disp", false); usUnits = prefs.getBool("us", DEFAULT_US_UNITS);
+  cfgSsid = keepSetting("ssid", WIFI_SSID, "YOUR_WIFI_NAME"); cfgPass = keepSetting("pass", WIFI_PASSWORD, "YOUR_WIFI_PASSWORD");
+  cfgKey = keepSetting("tskey", THINGSPEAK_WRITE_KEY, ""); cfgIp = keepSetting("stip", STATION_IP, "");
   sdBegin();
-  WiFi.mode(WIFI_STA); WiFi.setHostname("weatherdisplay"); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.mode(WIFI_STA); WiFi.setHostname("weatherdisplay"); WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());
   uint32_t t0 = millis(); while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(250);
   configTzTime(TZ_POSIX, "pool.ntp.org", "time.nist.gov");
   MDNS.begin("weatherdisplay");
@@ -450,7 +460,7 @@ void loop() {
   else if (down && screen == SCR_CHART && ty > TOP + 48 && ty < BOT && tx > 166 && tx != lastX) { chartTouch(tx); }
   if (down) lastX = tx; wasDown = down;
   // network jobs
-  if (WiFi.status() != WL_CONNECTED) { if (now - tWifi > 15000) { tWifi = now; WiFi.disconnect(); WiFi.begin(WIFI_SSID, WIFI_PASSWORD); } }
+  if (WiFi.status() != WL_CONNECTED) { if (now - tWifi > 15000) { tWifi = now; WiFi.disconnect(); WiFi.begin(cfgSsid.c_str(), cfgPass.c_str()); } }
   else {
     if (now - tPoll >= POLL_MS || tPoll == 0) { tPoll = now; if (pollCurrent() && screen == SCR_NOW) dirty = true; }
     if (!histOk ? now - tHist >= 15000 : now - tHist >= HISTORY_MS) { tHist = now; if (pollHistory() && screen == SCR_CHART && selRange < 5 && crossIdx < 0) dirty = true; }

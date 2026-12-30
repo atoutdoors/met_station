@@ -29,6 +29,7 @@ Create `config_local.h` next to `config.h` (it is git-ignored):
 ```
 **Arduino IDE:** install *esp32 by Espressif* (3.x), then libraries **LovyanGFX** and **ArduinoJson (v7)**. Board: *ESP32S3 Dev Module*, PSRAM *OPI PSRAM*, Flash 4MB, Partition *Default 4MB*, USB CDC On Boot *Disabled*. Open `display.ino`, upload over the USB-C UART port.
 **PlatformIO:** `pio run -t upload` in this folder (`platformio.ini` is included).
+Your Wi-Fi details, ThingSpeak key and station IP are saved in the display's flash the first time you upload with real values, so later uploads with the stock files (placeholders) keep them. To change one, put the new value in `config_local.h` and upload again.
 Insert a FAT32 microSD card before power-up.
 
 ## Troubleshooting
