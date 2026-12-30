@@ -71,7 +71,6 @@ float cvt(int s, float v) {   // station values are SI: C, %, hPa, m/s, mm/h, UV
   if (!usUnits) return v;
   switch (s) {
     case S_T: return v * 9.0f / 5.0f + 32.0f;
-    case S_P: return v * 0.02953f;
     case S_WIND: return v * 2.23694f;
     case S_RAIN: return v / 25.4f;
   }
