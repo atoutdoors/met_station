@@ -6,6 +6,7 @@
 #include <WiFiClientSecure.h>
 #include <ESPmDNS.h>
 #include <SPI.h>
+#include <Wire.h>
 #include <SD.h>
 #include <Preferences.h>
 #include <ArduinoJson.h>
@@ -45,10 +46,10 @@ bool usUnits = DEFAULT_US_UNITS;
 String stationIp; uint32_t tResolve = 0;
 
 // ---------------------------------------------------------------- colours and units
-#define BG   lcd.color565(14, 18, 26)
-#define CARD lcd.color565(28, 34, 46)
-#define DIM  lcd.color565(140, 150, 165)
-#define TXT  lcd.color565(235, 240, 248)
+#define BG   lcd.color565(8, 11, 18)
+#define CARD lcd.color565(34, 42, 58)
+#define DIM  lcd.color565(195, 205, 220)
+#define TXT  lcd.color565(255, 255, 255)
 #define ACC  lcd.color565(80, 170, 255)
 #define GOOD lcd.color565(80, 200, 120)
 #define BAD  lcd.color565(230, 90, 80)
@@ -404,9 +405,25 @@ void onTap(int x, int y) {
 }
 
 // ---------------------------------------------------------------- main
+// CrowPanel 7.0 in hardware V3.0 and later reset the GT911 touch chip through a PCA9557 I/O expander (I2C 0x18 on the touch bus).
+// Without this pulse the touch chip never starts. Older revisions have no expander and the code below skips itself.
+static void touchReset() {
+  Wire.begin(19, 20); Wire.setClock(100000);
+  Wire.beginTransmission(0x18);
+  if (Wire.endTransmission() != 0) { Serial.println("touch: no PCA9557, older board revision"); Wire.end(); return; }
+  auto wr = [](uint8_t reg, uint8_t v) { Wire.beginTransmission(0x18); Wire.write(reg); Wire.write(v); Wire.endTransmission(); };
+  wr(0x03, 0xFC);               // IO0, IO1 outputs
+  wr(0x01, 0x00); delay(20);    // both low
+  wr(0x01, 0x01); delay(100);   // IO0 high
+  wr(0x03, 0xFE);               // IO1 back to input
+  Serial.println("touch: PCA9557 reset done");
+  Wire.end();
+}
+
 void setup() {
   Serial.begin(115200);
-  lcd.init(); lcd.setRotation(0); lcd.setBrightness(200); lcd.fillScreen(BG);
+  touchReset();
+  lcd.init(); lcd.setRotation(0); lcd.setBrightness(255); lcd.fillScreen(BG);
   text("Starting...", 400, 240, &fonts::FreeSans18pt7b, DIM, middle_center);
   prefs.begin("disp", false); usUnits = prefs.getBool("us", DEFAULT_US_UNITS);
   sdBegin();
