@@ -437,7 +437,7 @@ static void touchReset() {
 void setup() {
   Serial.begin(115200);
   touchReset();
-  lcd.init(); lcd.setRotation(0); lcd.setBrightness(200);
+  lcd.init(); lcd.setRotation(0); lcd.setBrightness(90);
   cv.setPsram(true); cv.setColorDepth(16);
   if (!cv.createSprite(800, 480)) Serial.println("sprite alloc failed");
   cv.fillScreen(BG);
