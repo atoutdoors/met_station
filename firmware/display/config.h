@@ -26,7 +26,7 @@
 #define UPLOAD_US_UNITS  1         // 1: upload F, mph, inches (pressure in mbar). 0: C, m/s, mm. Not affected by the on-screen unit toggle
 #define UPLOAD_MS        60000UL   // free tier allows one update per 15 s and 3 million messages a year
 
-#define POLL_MS          5000UL    // read /api/current
+#define POLL_MS          10000UL   // read /api/current
 #define HISTORY_MS       300000UL  // refresh the 24 hour history (the station adds a point every 5 min)
 #define TZ_POSIX         "EST5EDT,M3.2.0,M11.1.0"   // US Eastern
 #define DEFAULT_US_UNITS true      // true: F, mph, inHg, in. false: C, m/s, hPa, mm. Changed on the Status screen.
