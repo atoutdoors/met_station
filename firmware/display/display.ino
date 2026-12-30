@@ -228,8 +228,8 @@ void drawTop() {
   text("Weather station", 14, 8, &fonts::FreeSansBold18pt7b, TXT);
   text(clockStr(), 786, 12, &fonts::FreeSans12pt7b, DIM, top_right);
   bool stale = !haveCur || millis() - lastCurOk > 30000;
-  cv.fillCircle(560, 22, 7, stale ? BAD : GOOD);
-  text(stale ? "no data" : "live", 574, 12, &fonts::FreeSans9pt7b, DIM);
+  cv.fillCircle(330, 22, 7, stale ? BAD : GOOD);
+  text(stale ? "no data" : "live", 344, 12, &fonts::FreeSans9pt7b, DIM);
 }
 void drawTabs() {
   const char* names[3] = {"Now", "Charts", "Status"};
