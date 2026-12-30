@@ -235,7 +235,7 @@ void text(const String& s, int x, int y, const lgfx::IFont* f, uint32_t col = TX
 }
 void drawTop() {
   cv.fillRect(0, 0, 800, TOP, BG);
-  text("Weather station", 14, 8, &fonts::FreeSansBold18pt7b, TXT);
+  text("Weather Station", 14, 8, &fonts::FreeSansBold18pt7b, TXT);
   text(clockStr(), 786, 12, &fonts::FreeSans12pt7b, DIM, top_right);
   bool stale = !haveCur || millis() - lastCurOk > 30000;
   cv.fillCircle(330, 22, 7, stale ? BAD : GOOD);
