@@ -39,7 +39,7 @@ struct Cur {
   char dirName[6] = "--";
   int rssi = 0; uint32_t stamp = 0;
   bool okSht = false, okBmp = false, okLtr = false;
-  time_t tideT[6]; char tideTy[6]; float tideFt[6]; int nTide = 0;
+  time_t tideT[32]; char tideTy[32]; float tideFt[32]; int nTide = 0;
 } cur;
 bool haveCur = false;
 uint32_t lastCurOk = 0;
@@ -127,7 +127,7 @@ bool pollCurrent() {
   cur.okSht = doc["sensors"]["sht"] | 0; cur.okBmp = doc["sensors"]["bmp"] | 0; cur.okLtr = doc["sensors"]["ltr"] | 0;
   cur.nTide = 0;
   for (JsonObjectConst e : doc["tides"].as<JsonArrayConst>()) {
-    if (cur.nTide >= 6) break;
+    if (cur.nTide >= 32) break;
     cur.tideT[cur.nTide] = (time_t)(e["t"] | 0UL); cur.tideTy[cur.nTide] = ((const char*)(e["ty"] | "H"))[0]; cur.tideFt[cur.nTide] = e["ft"] | 0.0f; cur.nTide++;
   }
   haveCur = true; lastCurOk = millis();
