@@ -15,6 +15,8 @@
 #include "config.h"
 #include "display_config.h"
 
+struct Series { const float* v; const float* v2; int n; uint32_t step; };   // defined early so Arduino's auto-prototypes see it
+
 LGFX lcd;
 LGFX_Sprite cv(&lcd);   // everything is drawn off-screen here, then pushed once, so the panel never flashes
 Preferences prefs;
@@ -39,7 +41,6 @@ struct Cur {
   bool okSht = false, okBmp = false, okLtr = false;
   time_t tideT[6]; char tideTy[6]; float tideFt[6]; int nTide = 0;
 } cur;
-struct Series { const float* v; const float* v2; int n; uint32_t step; };   // defined early so Arduino's auto-prototypes see it
 bool haveCur = false;
 uint32_t lastCurOk = 0;
 
