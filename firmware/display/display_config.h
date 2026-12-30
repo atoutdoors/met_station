@@ -4,6 +4,9 @@
 #pragma once
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
+// The RGB panel classes are not pulled in by LovyanGFX.hpp; include them explicitly (ESP32-S3 boards only).
+#include <lgfx/v1/platforms/esp32s3/Panel_RGB.hpp>
+#include <lgfx/v1/platforms/esp32s3/Bus_RGB.hpp>
 
 #define TOUCH_ROTATION 0   // 0..7. If taps land mirrored or upside down, try 4 (or 2, 6)
 
