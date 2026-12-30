@@ -16,6 +16,7 @@
 #include "display_config.h"
 
 LGFX lcd;
+LGFX_Sprite cv(&lcd);   // everything is drawn off-screen here, then pushed once, so the panel never flashes
 Preferences prefs;
 SPIClass sdSpi(HSPI);
 
@@ -220,40 +221,40 @@ String clockStr() {
   struct tm t; localtime_r(&n, &t); char b[24]; strftime(b, sizeof(b), "%a %b %d  %H:%M", &t); return String(b);
 }
 void text(const String& s, int x, int y, const lgfx::IFont* f, uint32_t col = TXT, textdatum_t d = top_left) {
-  lcd.setFont(f); lcd.setTextColor(col); lcd.setTextDatum(d); lcd.drawString(s, x, y);
+  cv.setFont(f); cv.setTextColor(col); cv.setTextDatum(d); cv.drawString(s, x, y);
 }
 void drawTop() {
-  lcd.fillRect(0, 0, 800, TOP, BG);
+  cv.fillRect(0, 0, 800, TOP, BG);
   text("Weather station", 14, 8, &fonts::FreeSansBold18pt7b, TXT);
   text(clockStr(), 786, 12, &fonts::FreeSans12pt7b, DIM, top_right);
   bool stale = !haveCur || millis() - lastCurOk > 30000;
-  lcd.fillCircle(560, 22, 7, stale ? BAD : GOOD);
+  cv.fillCircle(560, 22, 7, stale ? BAD : GOOD);
   text(stale ? "no data" : "live", 574, 12, &fonts::FreeSans9pt7b, DIM);
 }
 void drawTabs() {
   const char* names[3] = {"Now", "Charts", "Status"};
-  lcd.fillRect(0, BOT, 800, 480 - BOT, BG);
+  cv.fillRect(0, BOT, 800, 480 - BOT, BG);
   for (int i = 0; i < 3; i++) {
     int x = 10 + i * 262; bool on = screen == i;
-    lcd.fillRoundRect(x, BOT + 6, 252, 48, 10, on ? ACC : CARD);
+    cv.fillRoundRect(x, BOT + 6, 252, 48, 10, on ? ACC : CARD);
     text(names[i], x + 126, BOT + 30, &fonts::FreeSansBold12pt7b, on ? BG : TXT, middle_center);
   }
 }
 void tile(int x, int y, int w, int h, const char* label, const String& big, const String& small = "", uint32_t col = TXT) {
-  lcd.fillRoundRect(x, y, w, h, 12, CARD);
+  cv.fillRoundRect(x, y, w, h, 12, CARD);
   text(label, x + 14, y + 10, &fonts::FreeSans9pt7b, DIM);
   text(big, x + 14, y + 36, &fonts::FreeSansBold24pt7b, col);
   if (small.length()) text(small, x + 14, y + h - 30, &fonts::FreeSans9pt7b, DIM);
 }
 void drawCompass(int cx, int cy, int r, float deg) {
-  lcd.drawCircle(cx, cy, r, DIM);
+  cv.drawCircle(cx, cy, r, DIM);
   const char* n[4] = {"N", "E", "S", "W"};
   for (int i = 0; i < 4; i++) { float a = i * 90 * DEG_TO_RAD; text(n[i], cx + sinf(a) * (r - 11), cy - cosf(a) * (r - 11), &fonts::FreeSans9pt7b, DIM, middle_center); }
   if (isnan(deg)) return;
   float a = deg * DEG_TO_RAD, ca = cosf(a), sa = sinf(a);   // arrow points to where the wind comes from
   int tx = cx + sa * (r - 22), ty = cy - ca * (r - 22);
   int bx = cx - sa * 14, by = cy + ca * 14;
-  lcd.fillTriangle(tx, ty, bx + ca * 9, by + sa * 9, bx - ca * 9, by - sa * 9, ACC);
+  cv.fillTriangle(tx, ty, bx + ca * 9, by + sa * 9, bx - ca * 9, by - sa * 9, ACC);
 }
 String nextTide() {
   time_t n = time(nullptr);
@@ -265,7 +266,7 @@ String nextTide() {
   return "--";
 }
 void drawNow() {
-  lcd.fillRect(0, TOP, 800, BOT - TOP, BG);
+  cv.fillRect(0, TOP, 800, BOT - TOP, BG);
   if (!haveCur) { text("Waiting for the station...", 400, 230, &fonts::FreeSans18pt7b, DIM, middle_center); return; }
   const int W = 188, H = 176, G = 10, X0 = 10, Y0 = TOP + 6;
   String tr = isnan(cur.trend) ? "" : String(cur.trend >= 0 ? "+" : "") + String(usUnits ? cur.trend * 0.02953f : cur.trend, usUnits ? 3 : 1) + (usUnits ? " inHg / 3h" : " hPa / 3h");
@@ -274,7 +275,7 @@ void drawNow() {
   tile(X0 + 2 * (W + G), Y0, W, H, "Pressure", fmt(S_P, cur.p, false), String(unitOf(S_P)) + "   " + tr);
   // wind tile spans two columns on the right
   int wx = X0 + 3 * (W + G), ww = 800 - 10 - wx;
-  lcd.fillRoundRect(wx, Y0, ww, H * 2 + G, 12, CARD);
+  cv.fillRoundRect(wx, Y0, ww, H * 2 + G, 12, CARD);
   text("Wind", wx + 14, Y0 + 10, &fonts::FreeSans9pt7b, DIM);
   text(fmt(S_WIND, cur.avg, false), wx + 14, Y0 + 36, &fonts::FreeSansBold24pt7b);
   text(String(unitOf(S_WIND)) + " avg", wx + 14, Y0 + 80, &fonts::FreeSans9pt7b, DIM);
@@ -285,7 +286,7 @@ void drawNow() {
   int y2 = Y0 + H + G;
   tile(X0, y2, W, H, "Rain today", usUnits ? String(cur.rainDay / 25.4f, 2) : String(cur.rainDay, 1), String(usUnits ? "in" : "mm") + "   last hr " + (usUnits ? String(cur.rainHr / 25.4f, 2) : String(cur.rainHr, 1)));
   tile(X0 + (W + G), y2, W, H, "UV index", isnan(cur.uvi) ? "--" : String(cur.uvi, 1), isnan(cur.lux) ? "" : String(cur.lux, 0) + " lux", cur.uvi >= 6 ? WARM : TXT);
-  lcd.fillRoundRect(X0 + 2 * (W + G), y2, W, H, 12, CARD);
+  cv.fillRoundRect(X0 + 2 * (W + G), y2, W, H, 12, CARD);
   text("Next tide", X0 + 2 * (W + G) + 14, y2 + 10, &fonts::FreeSans9pt7b, DIM);
   text(nextTide(), X0 + 2 * (W + G) + 14, y2 + 50, &fonts::FreeSans9pt7b, TXT);
   text("Mattapoisett", X0 + 2 * (W + G) + 14, y2 + H - 30, &fonts::FreeSans9pt7b, DIM);
@@ -298,24 +299,24 @@ Series activeSeries() {
   s.n = wk ? weekN : histN; s.step = wk ? 3600 : histStep; return s;
 }
 void drawChart() {
-  lcd.fillRect(0, TOP, 800, BOT - TOP, BG);
+  cv.fillRect(0, TOP, 800, BOT - TOP, BG);
   // series buttons (left column)
   for (int i = 0; i < NSER; i++) {
     int y = TOP + 4 + i * 56; bool on = i == selSeries;
-    lcd.fillRoundRect(8, y, 150, 50, 8, on ? ACC : CARD);
+    cv.fillRoundRect(8, y, 150, 50, 8, on ? ACC : CARD);
     text(serName[i], 83, y + 25, &fonts::FreeSans9pt7b, on ? BG : TXT, middle_center);
   }
   // range buttons (top row)
   for (int i = 0; i < 6; i++) {
     int x = 172 + i * 104; bool on = i == selRange;
-    lcd.fillRoundRect(x, TOP + 4, 96, 40, 8, on ? ACC : CARD);
+    cv.fillRoundRect(x, TOP + 4, 96, 40, 8, on ? ACC : CARD);
     text(rangeName[i], x + 48, TOP + 24, &fonts::FreeSansBold12pt7b, on ? BG : TXT, middle_center);
   }
   Series s = activeSeries();
   int want = selRange == 5 ? 168 : rangeH[selRange] * 3600 / (int)s.step;
   int n = min(want, s.n), off = s.n - n;
   int px = 220, py = TOP + 64, pw = 560, ph = BOT - py - 30;
-  lcd.fillRoundRect(166, TOP + 52, 628, BOT - TOP - 56, 10, CARD);
+  cv.fillRoundRect(166, TOP + 52, 628, BOT - TOP - 56, 10, CARD);
   if (n < 2) {
     text(selRange == 5 && !sdOk ? "7 day view needs the SD card" : "Not enough data yet", 480, TOP + 200, &fonts::FreeSans12pt7b, DIM, middle_center);
     return;
@@ -346,7 +347,7 @@ void drawChart() {
     for (int i = 0; i < n; i++) {
       float v = a[off + i]; if (isnan(v)) { lx = -1; continue; }
       int x = px + (int)((long)pw * i / (n - 1)), y = py + ph - (int)((cvt(selSeries, v) - lo) / (hi - lo) * ph);
-      if (lx >= 0) { lcd.drawLine(lx, ly, x, y, col); lcd.drawLine(lx, ly + 1, x, y + 1, col); }
+      if (lx >= 0) { cv.drawLine(lx, ly, x, y, col); cv.drawLine(lx, ly + 1, x, y + 1, col); }
       lx = x; ly = y;
     }
   }
@@ -354,7 +355,7 @@ void drawChart() {
   if (selSeries == S_WIND) head += "  blue avg, orange gust";
   text(head, px, TOP + 54, &fonts::FreeSans9pt7b, DIM);
   if (crossIdx >= 0 && crossIdx < n) {
-    int x = px + (int)((long)pw * crossIdx / (n - 1)); lcd.drawFastVLine(x, py, ph, TXT);
+    int x = px + (int)((long)pw * crossIdx / (n - 1)); cv.drawFastVLine(x, py, ph, TXT);
     time_t tt = nowT - (long)(n - 1 - crossIdx) * s.step; struct tm t; localtime_r(&tt, &t); char b[32]; strftime(b, sizeof(b), selRange == 5 ? "%a %H:%M" : "%H:%M", &t);
     String r = String(b) + "   " + fmt(selSeries, s.v[off + crossIdx]); if (s.v2) r += "   gust " + fmt(selSeries, s.v2[off + crossIdx]);
     text(r, px + pw, TOP + 54, &fonts::FreeSansBold12pt7b, TXT, top_right);
@@ -368,7 +369,7 @@ void chartTouch(int x) {
 
 // -------- status
 void drawStatus() {
-  lcd.fillRect(0, TOP, 800, BOT - TOP, BG);
+  cv.fillRect(0, TOP, 800, BOT - TOP, BG);
   int y = TOP + 8; auto row = [&](const char* k, const String& v, uint32_t c = TXT) { text(k, 24, y, &fonts::FreeSans12pt7b, DIM); text(v, 260, y, &fonts::FreeSans12pt7b, c); y += 34; };
   row("Wi-Fi", WiFi.status() == WL_CONNECTED ? WiFi.SSID() + "  " + String(WiFi.RSSI()) + " dBm" : String("not connected"), WiFi.status() == WL_CONNECTED ? GOOD : BAD);
   row("This display", WiFi.localIP().toString());
@@ -377,7 +378,7 @@ void drawStatus() {
   row("Station sensors", haveCur ? String("SHT41 ") + (cur.okSht ? "ok" : "MISSING") + "   BMP580 " + (cur.okBmp ? "ok" : "MISSING") + "   LTR390 " + (cur.okLtr ? "ok" : "MISSING") : String("--"));
   row("SD card log", sdMsg, sdOk ? GOOD : BAD);
   row("ThingSpeak", strlen(THINGSPEAK_WRITE_KEY) ? tsMsg + (lastUploadOk ? "   last ok " + String((millis() - lastUploadOk) / 1000) + " s ago" : String("")) : String("not set up (add THINGSPEAK_WRITE_KEY)"), tsMsg == "ok" ? GOOD : (strlen(THINGSPEAK_WRITE_KEY) ? WARM : DIM));
-  lcd.fillRoundRect(24, y + 12, 300, 52, 10, CARD);
+  cv.fillRoundRect(24, y + 12, 300, 52, 10, CARD);
   text(usUnits ? "Units: F  mph  inHg  in" : "Units: C  m/s  hPa  mm", 174, y + 38, &fonts::FreeSans12pt7b, TXT, middle_center);
   text("tap to change", 340, y + 38, &fonts::FreeSans9pt7b, DIM, middle_left);
 }
@@ -386,6 +387,7 @@ void redraw() {
   drawTop();
   if (screen == SCR_NOW) drawNow(); else if (screen == SCR_CHART) drawChart(); else drawStatus();
   drawTabs(); dirty = false;
+  cv.pushSprite(0, 0);
 }
 void onTap(int x, int y) {
   if (y >= BOT) {
@@ -423,8 +425,11 @@ static void touchReset() {
 void setup() {
   Serial.begin(115200);
   touchReset();
-  lcd.init(); lcd.setRotation(0); lcd.setBrightness(255); lcd.fillScreen(BG);
-  text("Starting...", 400, 240, &fonts::FreeSans18pt7b, DIM, middle_center);
+  lcd.init(); lcd.setRotation(0); lcd.setBrightness(255);
+  cv.setPsram(true); cv.setColorDepth(16);
+  if (!cv.createSprite(800, 480)) Serial.println("sprite alloc failed");
+  cv.fillScreen(BG);
+  text("Starting...", 400, 240, &fonts::FreeSans18pt7b, DIM, middle_center); cv.pushSprite(0, 0);
   prefs.begin("disp", false); usUnits = prefs.getBool("us", DEFAULT_US_UNITS);
   sdBegin();
   WiFi.mode(WIFI_STA); WiFi.setHostname("weatherdisplay"); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -452,7 +457,7 @@ void loop() {
     if (now - tUp >= UPLOAD_MS && haveCur && now - lastCurOk < 30000) { tUp = now; uploadThingSpeak(); if (screen == SCR_STATUS) dirty = true; }
   }
   if (now - tLog >= 60000 && haveCur && now - lastCurOk < 30000) { tLog = now; sdLogMinute(); sdLogHourly(); }
-  if (now - tClock >= 20000) { tClock = now; drawTop(); if (screen == SCR_STATUS) dirty = true; }
+  if (now - tClock >= 20000) { tClock = now; drawTop(); cv.pushSprite(0, 0); if (screen == SCR_STATUS) dirty = true; }
   if (dirty) redraw();
   delay(15);
 }
