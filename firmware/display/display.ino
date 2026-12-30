@@ -66,7 +66,9 @@ String stationIp; uint32_t tResolve = 0;
 #define WARM lcd.color565(255, 170, 70)
 
 float cvt(int s, float v) {   // station values are SI: C, %, hPa, m/s, mm/h, UVI
-  if (isnan(v) || !usUnits) return v;
+  if (isnan(v)) return v;
+  if (s == S_P) return v * 0.02953f;   // pressure is always shown in inHg
+  if (!usUnits) return v;
   switch (s) {
     case S_T: return v * 9.0f / 5.0f + 32.0f;
     case S_P: return v * 0.02953f;
@@ -79,13 +81,13 @@ const char* unitOf(int s) {
   switch (s) {
     case S_T: return usUnits ? "F" : "C";
     case S_RH: return "%";
-    case S_P: return usUnits ? "inHg" : "hPa";
+    case S_P: return "inHg";
     case S_WIND: return usUnits ? "mph" : "m/s";
     case S_RAIN: return usUnits ? "in/h" : "mm/h";
   }
   return "";
 }
-int decOf(int s) { return s == S_P ? (usUnits ? 2 : 1) : s == S_RAIN ? (usUnits ? 2 : 1) : s == S_UV ? 1 : s == S_RH ? 0 : 1; }
+int decOf(int s) { return s == S_P ? 2 : s == S_RAIN ? (usUnits ? 2 : 1) : s == S_UV ? 1 : s == S_RH ? 0 : 1; }
 String fmt(int s, float v, bool unit = true) {
   if (isnan(v)) return "--";
   String r = String(cvt(s, v), decOf(s)); if (unit) { r += ' '; r += unitOf(s); } return r;
@@ -278,7 +280,7 @@ void drawNow() {
   cv.fillRect(0, TOP, 800, BOT - TOP, BG);
   if (!haveCur) { text("Waiting for the station...", 400, 230, &fonts::FreeSans18pt7b, DIM, middle_center); return; }
   const int W = 188, H = 176, G = 10, X0 = 10, Y0 = TOP + 6;
-  String tr = isnan(cur.trend) ? "" : String(cur.trend >= 0 ? "+" : "") + String(usUnits ? cur.trend * 0.02953f : cur.trend, usUnits ? 3 : 1) + (usUnits ? " inHg / 3h" : " hPa / 3h");
+  String tr = isnan(cur.trend) ? "" : String(cur.trend >= 0 ? "+" : "") + String(cur.trend * 0.02953f, 3) + " inHg / 3h";
   tile(X0, Y0, W, H, "Temperature", fmt(S_T, cur.t, false), String("feels ") + fmt(S_T, cur.feels, false) + "  dew " + fmt(S_T, cur.dew, false), cur.t > 30 ? WARM : TXT);
   tile(X0 + (W + G), Y0, W, H, "Humidity", fmt(S_RH, cur.rh, false) + "%", "");
   tile(X0 + 2 * (W + G), Y0, W, H, "Pressure", fmt(S_P, cur.p, false), String(unitOf(S_P)) + "   " + tr);
@@ -388,7 +390,7 @@ void drawStatus() {
   row("SD card log", sdMsg, sdOk ? GOOD : BAD);
   row("ThingSpeak", cfgKey.length() ? tsMsg + (lastUploadOk ? "   last ok " + String((millis() - lastUploadOk) / 1000) + " s ago" : String("")) : String("not set up (add THINGSPEAK_WRITE_KEY)"), tsMsg == "ok" ? GOOD : (cfgKey.length() ? WARM : DIM));
   cv.fillRoundRect(24, y + 12, 300, 52, 10, CARD);
-  text(usUnits ? "Units: F  mph  inHg  in" : "Units: C  m/s  hPa  mm", 174, y + 38, &fonts::FreeSans12pt7b, TXT, middle_center);
+  text(usUnits ? "Units: F  mph  in" : "Units: C  m/s  mm", 174, y + 38, &fonts::FreeSans12pt7b, TXT, middle_center);
   text("tap to change", 340, y + 38, &fonts::FreeSans9pt7b, DIM, middle_left);
 }
 
