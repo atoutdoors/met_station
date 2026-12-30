@@ -16,6 +16,7 @@ class LGFX : public lgfx::LGFX_Device {
   lgfx::Light_PWM _light;
   lgfx::Touch_GT911 _touch;
 public:
+  void setTouchAddr(uint8_t a) { auto c = _touch.config(); c.i2c_addr = a; _touch.config(c); }
   LGFX() {
     {
       auto cfg = _panel.config();

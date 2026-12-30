@@ -17,6 +17,7 @@
 
 struct Series { const float* v; const float* v2; int n; uint32_t step; };   // defined early so Arduino's auto-prototypes see it
 
+String touchDiag, lastTap = "none yet";
 LGFX lcd;
 LGFX_Sprite cv(&lcd);   // everything is drawn off-screen here, then pushed once, so the panel never flashes
 Preferences prefs;
@@ -387,6 +388,7 @@ void drawStatus() {
   row("Last reading", haveCur ? String((millis() - lastCurOk) / 1000) + " s ago" : String("never"), haveCur && millis() - lastCurOk < 30000 ? GOOD : BAD);
   row("Station sensors", haveCur ? String("SHT4x ") + (cur.okSht ? "ok" : "MISSING") + "   BMP580 " + (cur.okBmp ? "ok" : "MISSING") + "   LTR390 " + (cur.okLtr ? "ok" : "MISSING") : String("--"));
   row("SD card log", sdMsg, sdOk ? GOOD : BAD);
+  row("Touch", touchDiag + "   last tap " + lastTap);
   row("ThingSpeak", cfgKey.length() ? tsMsg + (lastUploadOk ? "   last ok " + String((millis() - lastUploadOk) / 1000) + " s ago" : String("")) : String("not set up (add THINGSPEAK_WRITE_KEY)"), tsMsg == "ok" ? GOOD : (cfgKey.length() ? WARM : DIM));
   cv.fillRoundRect(24, y + 12, 300, 52, 10, CARD);
   text(usUnits ? "Units: F  mph  in  (mbar)" : "Units: C  m/s  mm  (mbar)", 174, y + 38, &fonts::FreeSans12pt7b, TXT, middle_center);
@@ -422,15 +424,24 @@ void onTap(int x, int y) {
 static void touchReset() {
   Wire.begin(19, 20); Wire.setClock(100000);
   Wire.beginTransmission(0x18);
-  if (Wire.endTransmission() != 0) { Serial.println("touch: no PCA9557, older board revision"); Wire.end(); return; }
+  bool pca = Wire.endTransmission() == 0;
+  if (!pca) { Serial.println("touch: no PCA9557, older board revision"); touchDiag = "PCA9557: no"; }
   auto wr = [](uint8_t reg, uint8_t v) { Wire.beginTransmission(0x18); Wire.write(reg); Wire.write(v); Wire.endTransmission(); };
-  wr(0x03, 0xFC);               // IO0, IO1 outputs
-  wr(0x01, 0x00); delay(20);    // both low
-  wr(0x01, 0x01); delay(100);   // IO0 high
-  wr(0x03, 0xFE);               // IO1 back to input
-  Serial.println("touch: PCA9557 reset done");
-  delay(50);
-  for (uint8_t a = 1; a < 127; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) Serial.printf("touch: i2c device at 0x%02X\n", a); }
+  if (pca) {
+    wr(0x03, 0xFC);               // IO0, IO1 outputs
+    wr(0x01, 0x00); delay(20);    // both low
+    wr(0x01, 0x01); delay(100);   // IO0 high
+    wr(0x03, 0xFE);               // IO1 back to input
+    Serial.println("touch: PCA9557 reset done"); touchDiag = "PCA9557: yes, reset done";
+  }
+  delay(250);
+  touchDiag += "   I2C:";
+  uint8_t gt = 0;
+  for (uint8_t a = 1; a < 127; a++) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) { Serial.printf("touch: i2c device at 0x%02X\n", a); touchDiag += String(" 0x") + String(a, HEX); if (a == 0x14 || a == 0x5D) gt = a; }
+  }
+  if (gt) lcd.setTouchAddr(gt); else touchDiag += " (no GT911 found!)";
   Wire.end();
 }
 
@@ -441,7 +452,8 @@ void setup() {
   cv.setPsram(true); cv.setColorDepth(16);
   if (!cv.createSprite(800, 480)) Serial.println("sprite alloc failed");
   cv.fillScreen(BG);
-  text("Starting...", 400, 240, &fonts::FreeSans18pt7b, DIM, middle_center); cv.pushSprite(0, 0);
+  text("Starting...", 400, 200, &fonts::FreeSans18pt7b, DIM, middle_center);
+  text("Touch: " + touchDiag, 400, 270, &fonts::FreeSans12pt7b, TXT, middle_center); cv.pushSprite(0, 0); delay(4000);
   prefs.begin("disp", false); usUnits = prefs.getBool("us", DEFAULT_US_UNITS);
   cfgSsid = keepSetting("ssid", WIFI_SSID, "YOUR_WIFI_NAME"); cfgPass = keepSetting("pass", WIFI_PASSWORD, "YOUR_WIFI_PASSWORD");
   cfgKey = keepSetting("tskey", THINGSPEAK_WRITE_KEY, ""); cfgIp = keepSetting("stip", STATION_IP, "");
@@ -460,7 +472,7 @@ void loop() {
   uint32_t now = millis();
   // touch
   int32_t tx, ty; bool down = lcd.getTouch(&tx, &ty) > 0;
-  if (down && !wasDown) { Serial.printf("tap %d,%d\n", (int)tx, (int)ty); onTap(tx, ty); }
+  if (down && !wasDown) { Serial.printf("tap %d,%d\n", (int)tx, (int)ty); lastTap = String((int)tx) + "," + String((int)ty); onTap(tx, ty); }
   else if (down && screen == SCR_CHART && ty > TOP + 48 && ty < BOT && tx > 166 && tx != lastX) { chartTouch(tx); }
   if (down) lastX = tx; wasDown = down;
   // network jobs
