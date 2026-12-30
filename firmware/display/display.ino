@@ -56,14 +56,14 @@ bool usUnits = DEFAULT_US_UNITS;
 String stationIp; uint32_t tResolve = 0;
 
 // ---------------------------------------------------------------- colours and units
-#define BG   lcd.color565(8, 11, 18)
-#define CARD lcd.color565(34, 42, 58)
-#define DIM  lcd.color565(195, 205, 220)
-#define TXT  lcd.color565(255, 255, 255)
-#define ACC  lcd.color565(80, 170, 255)
-#define GOOD lcd.color565(80, 200, 120)
-#define BAD  lcd.color565(230, 90, 80)
-#define WARM lcd.color565(255, 170, 70)
+#define BG   lcd.color888(0, 0, 0)
+#define CARD lcd.color888(24, 30, 42)
+#define DIM  lcd.color888(205, 214, 228)
+#define TXT  lcd.color888(255, 255, 255)
+#define ACC  lcd.color888(70, 180, 255)
+#define GOOD lcd.color888(70, 215, 120)
+#define BAD  lcd.color888(255, 90, 80)
+#define WARM lcd.color888(255, 175, 60)
 
 float cvt(int s, float v) {   // station values are SI: C, %, hPa, m/s, mm/h, UVI
   if (isnan(v)) return v;
@@ -341,7 +341,7 @@ void drawChart() {
   if (hi - lo < 0.01f) { hi += 0.5f; lo -= 0.5f; }
   float pad = (hi - lo) * 0.08f; hi += pad; if (lo != 0) lo -= pad;
   for (int g = 0; g <= 4; g++) {
-    int y = py + ph - ph * g / 4; cv.drawFastHLine(px, y, pw, lcd.color565(50, 58, 72));
+    int y = py + ph - ph * g / 4; cv.drawFastHLine(px, y, pw, lcd.color888(55, 63, 78));
     text(String(lo + (hi - lo) * g / 4, hi - lo < 5 ? 2 : (hi - lo < 50 ? 1 : 0)), px - 6, y, &fonts::FreeSans9pt7b, DIM, middle_right);
   }
   // time labels
@@ -429,13 +429,15 @@ static void touchReset() {
   wr(0x01, 0x01); delay(100);   // IO0 high
   wr(0x03, 0xFE);               // IO1 back to input
   Serial.println("touch: PCA9557 reset done");
+  delay(50);
+  for (uint8_t a = 1; a < 127; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) Serial.printf("touch: i2c device at 0x%02X\n", a); }
   Wire.end();
 }
 
 void setup() {
   Serial.begin(115200);
   touchReset();
-  lcd.init(); lcd.setRotation(0); lcd.setBrightness(255);
+  lcd.init(); lcd.setRotation(0); lcd.setBrightness(200);
   cv.setPsram(true); cv.setColorDepth(16);
   if (!cv.createSprite(800, 480)) Serial.println("sprite alloc failed");
   cv.fillScreen(BG);
@@ -458,7 +460,7 @@ void loop() {
   uint32_t now = millis();
   // touch
   int32_t tx, ty; bool down = lcd.getTouch(&tx, &ty) > 0;
-  if (down && !wasDown) onTap(tx, ty);
+  if (down && !wasDown) { Serial.printf("tap %d,%d\n", (int)tx, (int)ty); onTap(tx, ty); }
   else if (down && screen == SCR_CHART && ty > TOP + 48 && ty < BOT && tx > 166 && tx != lastX) { chartTouch(tx); }
   if (down) lastX = tx; wasDown = down;
   // network jobs
