@@ -218,7 +218,7 @@ String clockStr() {
   time_t n = time(nullptr); if (n < 1700000000) return "--:--";
   struct tm t; localtime_r(&n, &t); char b[24]; strftime(b, sizeof(b), "%a %b %d  %H:%M", &t); return String(b);
 }
-void text(const String& s, int x, int y, const lgfx::IFont* f, uint32_t col, textdatum_t d = top_left) {
+void text(const String& s, int x, int y, const lgfx::IFont* f, uint32_t col = TXT, textdatum_t d = top_left) {
   lcd.setFont(f); lcd.setTextColor(col); lcd.setTextDatum(d); lcd.drawString(s, x, y);
 }
 void drawTop() {
