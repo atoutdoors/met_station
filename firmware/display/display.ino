@@ -94,11 +94,11 @@ String fmt(int s, float v, bool unit = true) {
 
 // ---------------------------------------------------------------- network
 bool resolveStation() {
+  if (cfgIp.length()) { stationIp = cfgIp; return true; }   // a saved station IP wins (mDNS .local is unreliable on some networks)
   if (stationIp.length() && millis() - tResolve < 600000UL) return true;
   tResolve = millis();
   IPAddress ip = MDNS.queryHost(STATION_HOST, 2000);
   if (ip != IPAddress((uint32_t)0)) { stationIp = ip.toString(); return true; }
-  if (cfgIp.length()) { stationIp = cfgIp; return true; }
   return stationIp.length() > 0;
 }
 bool httpGetJson(const char* path, JsonDocument& doc, uint32_t timeoutMs = 6000) {
@@ -341,7 +341,7 @@ void drawChart() {
   if (hi - lo < 0.01f) { hi += 0.5f; lo -= 0.5f; }
   float pad = (hi - lo) * 0.08f; hi += pad; if (lo != 0) lo -= pad;
   for (int g = 0; g <= 4; g++) {
-    int y = py + ph - ph * g / 4; lcd.drawFastHLine(px, y, pw, lcd.color565(50, 58, 72));
+    int y = py + ph - ph * g / 4; cv.drawFastHLine(px, y, pw, lcd.color565(50, 58, 72));
     text(String(lo + (hi - lo) * g / 4, hi - lo < 5 ? 2 : (hi - lo < 50 ? 1 : 0)), px - 6, y, &fonts::FreeSans9pt7b, DIM, middle_right);
   }
   // time labels
@@ -374,7 +374,7 @@ void drawChart() {
 void chartTouch(int x) {
   Series s = activeSeries(); int want = selRange == 5 ? 168 : rangeH[selRange] * 3600 / (int)s.step; int n = min(want, s.n);
   if (n < 2) return; int idx = constrain((x - 220) * (n - 1) / 560, 0, n - 1);
-  if (idx != crossIdx) { crossIdx = idx; drawChart(); }
+  if (idx != crossIdx) { crossIdx = idx; drawChart(); cv.pushSprite(0, 0); }
 }
 
 // -------- status
@@ -385,7 +385,7 @@ void drawStatus() {
   row("This display", WiFi.localIP().toString());
   row("Station", stationIp.length() ? stationIp : String("not found"), stationIp.length() ? TXT : BAD);
   row("Last reading", haveCur ? String((millis() - lastCurOk) / 1000) + " s ago" : String("never"), haveCur && millis() - lastCurOk < 30000 ? GOOD : BAD);
-  row("Station sensors", haveCur ? String("SHT41 ") + (cur.okSht ? "ok" : "MISSING") + "   BMP580 " + (cur.okBmp ? "ok" : "MISSING") + "   LTR390 " + (cur.okLtr ? "ok" : "MISSING") : String("--"));
+  row("Station sensors", haveCur ? String("SHT4x ") + (cur.okSht ? "ok" : "MISSING") + "   BMP580 " + (cur.okBmp ? "ok" : "MISSING") + "   LTR390 " + (cur.okLtr ? "ok" : "MISSING") : String("--"));
   row("SD card log", sdMsg, sdOk ? GOOD : BAD);
   row("ThingSpeak", cfgKey.length() ? tsMsg + (lastUploadOk ? "   last ok " + String((millis() - lastUploadOk) / 1000) + " s ago" : String("")) : String("not set up (add THINGSPEAK_WRITE_KEY)"), tsMsg == "ok" ? GOOD : (cfgKey.length() ? WARM : DIM));
   cv.fillRoundRect(24, y + 12, 300, 52, 10, CARD);
