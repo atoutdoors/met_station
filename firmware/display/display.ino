@@ -58,13 +58,17 @@ String stationIp; uint32_t tResolve = 0;
 
 // ---------------------------------------------------------------- colours and units
 #define BG   lcd.color888(0, 0, 0)
-#define CARD lcd.color888(24, 30, 42)
-#define DIM  lcd.color888(205, 214, 228)
-#define TXT  lcd.color888(255, 255, 255)
-#define ACC  lcd.color888(70, 180, 255)
+#define CARD lcd.color888(40, 31, 22)
+#define DIM  lcd.color888(206, 190, 152)
+#define TXT  lcd.color888(248, 240, 222)
+#define ACC  lcd.color888(214, 176, 100)
 #define GOOD lcd.color888(70, 215, 120)
 #define BAD  lcd.color888(255, 90, 80)
 #define WARM lcd.color888(255, 175, 60)
+#define BRASS  lcd.color888(190, 150, 85)
+#define CREAM  lcd.color888(228, 217, 188)
+#define INK    lcd.color888(36, 28, 20)
+#define NEEDLE lcd.color888(190, 40, 30)
 
 float cvt(int s, float v) {   // station values are SI: C, %, hPa, m/s, mm/h, UVI
   if (isnan(v)) return v;
@@ -236,7 +240,7 @@ void text(const String& s, int x, int y, const lgfx::IFont* f, uint32_t col = TX
 }
 void drawTop() {
   cv.fillRect(0, 0, 800, TOP, BG);
-  text("Weather Station", 14, 8, &fonts::FreeSansBold18pt7b, TXT);
+  text("Weather Station", 14, 8, &fonts::FreeSerifBold18pt7b, ACC);
   text(clockStr(), 786, 12, &fonts::FreeSans12pt7b, DIM, top_right);
   bool stale = !haveCur || millis() - lastCurOk > 30000;
   cv.fillCircle(330, 22, 7, stale ? BAD : GOOD);
@@ -257,15 +261,55 @@ void tile(int x, int y, int w, int h, const char* label, const String& big, cons
   text(big, x + 14, y + 36, &fonts::FreeSansBold24pt7b, col);
   if (small.length()) text(small, x + 14, y + h - 30, &fonts::FreeSans9pt7b, DIM);
 }
-void drawCompass(int cx, int cy, int r, float deg) {
-  cv.drawCircle(cx, cy, r, DIM);
-  const char* n[4] = {"N", "E", "S", "W"};
-  for (int i = 0; i < 4; i++) { float a = i * 90 * DEG_TO_RAD; text(n[i], cx + sinf(a) * (r - 11), cy - cosf(a) * (r - 11), &fonts::FreeSans9pt7b, DIM, middle_center); }
-  if (isnan(deg)) return;
-  float a = deg * DEG_TO_RAD, ca = cosf(a), sa = sinf(a);   // arrow points to where the wind comes from
-  int tx = cx + sa * (r - 22), ty = cy - ca * (r - 22);
-  int bx = cx - sa * 14, by = cy + ca * 14;
-  cv.fillTriangle(tx, ty, bx + ca * 9, by + sa * 9, bx - ca * 9, by - sa * 9, ACC);
+static void pol(int cx, int cy, float r, float deg, int& x, int& y) {
+  float a = deg * DEG_TO_RAD; x = cx + lroundf(sinf(a) * r); y = cy - lroundf(cosf(a) * r);
+}
+static void needle(int cx, int cy, float len, float deg, uint32_t col) {
+  int tx, ty, bx, by, lx, ly, rx, ry;
+  pol(cx, cy, len, deg, tx, ty); pol(cx, cy, 18, deg + 180, bx, by); pol(cx, cy, 5, deg + 90, lx, ly); pol(cx, cy, 5, deg - 90, rx, ry);
+  cv.fillTriangle(tx, ty, lx, ly, rx, ry, col); cv.fillTriangle(lx, ly, rx, ry, bx, by, col);
+}
+static void dialFace(int cx, int cy, int R, const char* title) {
+  cv.fillCircle(cx, cy, R, BRASS); cv.drawCircle(cx, cy, R, INK);
+  cv.fillCircle(cx, cy, R - 8, CREAM); cv.drawCircle(cx, cy, R - 8, INK);
+  text(title, cx, cy - 48, &fonts::FreeSerifBold9pt7b, INK, middle_center);
+}
+static void hub(int cx, int cy) { cv.fillCircle(cx, cy, 8, INK); cv.fillCircle(cx, cy, 3, BRASS); }
+// 270 degree dial: ticks every minorStep, numbers every step
+static void gauge(int cx, int cy, int R, const char* title, float v, float vmin, float vmax, float step, float minorStep, const String& readout, const String& unit) {
+  dialFace(cx, cy, R, title);
+  const float A0 = -135, A1 = 135; int ri = R - 10;
+  int n = lroundf((vmax - vmin) / minorStep);
+  for (int i = 0; i <= n; i++) {
+    float val = vmin + i * minorStep, ang = A0 + (A1 - A0) * (val - vmin) / (vmax - vmin);
+    float m = fmodf(val - vmin, step); bool major = m < 0.001f || step - m < 0.001f;
+    int x1, y1, x2, y2; pol(cx, cy, ri, ang, x1, y1); pol(cx, cy, ri - (major ? 14 : 7), ang, x2, y2);
+    cv.drawLine(x1, y1, x2, y2, INK); if (major) cv.drawLine(x1 + 1, y1, x2 + 1, y2, INK);
+    if (major) { int lx, ly; pol(cx, cy, ri - 30, ang, lx, ly); text(String(val, 0), lx, ly, &fonts::FreeSerif9pt7b, INK, middle_center); }
+  }
+  if (!isnan(v)) needle(cx, cy, ri - 16, A0 + (A1 - A0) * constrain((v - vmin) / (vmax - vmin), 0.0f, 1.0f), NEEDLE);
+  hub(cx, cy);
+  text(readout, cx, cy + 66, &fonts::FreeSerifBold12pt7b, INK, middle_center);
+  text(unit, cx, cy + 86, &fonts::FreeSerif9pt7b, INK, middle_center);
+}
+static void windDial(int cx, int cy, int R) {
+  dialFace(cx, cy, R, "WIND"); int ri = R - 10;
+  for (int d = 0; d < 360; d += 10) {
+    bool maj = d % 90 == 0; int x1, y1, x2, y2; pol(cx, cy, ri, d, x1, y1); pol(cx, cy, ri - (maj ? 12 : (d % 30 == 0 ? 9 : 5)), d, x2, y2); cv.drawLine(x1, y1, x2, y2, INK);
+  }
+  const char* l[4] = {"N", "E", "S", "W"};
+  for (int i = 0; i < 4; i++) { int x, y; pol(cx, cy, ri - 26, i * 90, x, y); text(l[i], x, y, &fonts::FreeSerifBold12pt7b, i == 0 ? NEEDLE : INK, middle_center); }
+  text(fmt(S_WIND, cur.avg), cx, cy + 36, &fonts::FreeSerifBold12pt7b, INK, middle_center);
+  text(String(cur.dirName) + "  gust " + fmt(S_WIND, cur.gust, false), cx, cy + 58, &fonts::FreeSerif9pt7b, INK, middle_center);
+  if (!isnan(cur.dir)) needle(cx, cy, ri - 28, cur.dir, NEEDLE);   // points to where the wind comes from
+  hub(cx, cy);
+}
+static void plate(int x, int y, int w, int h, const char* label, const String& big, const String& s1, const String& s2, bool smallBig = false) {
+  cv.fillRoundRect(x, y, w, h, 8, CARD); cv.drawRoundRect(x, y, w, h, 8, BRASS); cv.drawRoundRect(x + 2, y + 2, w - 4, h - 4, 6, BRASS);
+  text(label, x + w / 2, y + 20, &fonts::FreeSerif9pt7b, DIM, middle_center);
+  text(big, x + w / 2, y + 56, smallBig ? (const lgfx::IFont*)&fonts::FreeSerifBold12pt7b : (const lgfx::IFont*)&fonts::FreeSerifBold18pt7b, TXT, middle_center);
+  text(s1, x + w / 2, y + h - 44, &fonts::FreeSerif9pt7b, DIM, middle_center);
+  text(s2, x + w / 2, y + h - 22, &fonts::FreeSerif9pt7b, DIM, middle_center);
 }
 String nextTide() {
   time_t n = time(nullptr);
@@ -278,29 +322,19 @@ String nextTide() {
 }
 void drawNow() {
   cv.fillRect(0, TOP, 800, BOT - TOP, BG);
-  if (!haveCur) { text("Waiting for the station...", 400, 230, &fonts::FreeSans18pt7b, DIM, middle_center); return; }
-  const int W = 188, H = 176, G = 10, X0 = 10, Y0 = TOP + 6;
-  String tr = isnan(cur.trend) ? "" : String(cur.trend >= 0 ? "+" : "") + String(cur.trend, 1) + " mbar / 3h";
-  tile(X0, Y0, W, H, "Temperature", fmt(S_T, cur.t, false), String("feels ") + fmt(S_T, cur.feels, false) + "  dew " + fmt(S_T, cur.dew, false), cur.t > 30 ? WARM : TXT);
-  tile(X0 + (W + G), Y0, W, H, "Humidity", fmt(S_RH, cur.rh, false) + "%", "");
-  tile(X0 + 2 * (W + G), Y0, W, H, "Pressure", fmt(S_P, cur.p, false), String(unitOf(S_P)) + "   " + tr);
-  // wind tile spans two columns on the right
-  int wx = X0 + 3 * (W + G), ww = 800 - 10 - wx;
-  cv.fillRoundRect(wx, Y0, ww, H * 2 + G, 12, CARD);
-  text("Wind", wx + 14, Y0 + 10, &fonts::FreeSans9pt7b, DIM);
-  text(fmt(S_WIND, cur.avg, false), wx + 14, Y0 + 36, &fonts::FreeSansBold24pt7b);
-  text(String(unitOf(S_WIND)) + " avg", wx + 14, Y0 + 80, &fonts::FreeSans9pt7b, DIM);
-  text(String("gust ") + fmt(S_WIND, cur.gust), wx + 14, Y0 + 106, &fonts::FreeSans12pt7b);
-  text(String("now ") + fmt(S_WIND, cur.wind), wx + 14, Y0 + 136, &fonts::FreeSans9pt7b, DIM);
-  drawCompass(wx + ww / 2, Y0 + 250, 78, cur.dir);
-  text(String(cur.dirName) + (isnan(cur.dir) ? String("") : String(" ") + String((int)cur.dir) + " deg"), wx + ww / 2, Y0 + 350, &fonts::FreeSansBold12pt7b, TXT, middle_center);
-  int y2 = Y0 + H + G;
-  tile(X0, y2, W, H, "Rain today", usUnits ? String(cur.rainDay / 25.4f, 2) : String(cur.rainDay, 1), String(usUnits ? "in" : "mm") + "   last hr " + (usUnits ? String(cur.rainHr / 25.4f, 2) : String(cur.rainHr, 1)));
-  tile(X0 + (W + G), y2, W, H, "UV index", isnan(cur.uvi) ? "--" : String(cur.uvi, 1), isnan(cur.lux) ? "" : String(cur.lux, 0) + " lux", cur.uvi >= 6 ? WARM : TXT);
-  cv.fillRoundRect(X0 + 2 * (W + G), y2, W, H, 12, CARD);
-  text("Next tide", X0 + 2 * (W + G) + 14, y2 + 10, &fonts::FreeSans9pt7b, DIM);
-  text(nextTide(), X0 + 2 * (W + G) + 14, y2 + 50, &fonts::FreeSans9pt7b, TXT);
-  text("Mattapoisett", X0 + 2 * (W + G) + 14, y2 + H - 30, &fonts::FreeSans9pt7b, DIM);
+  if (!haveCur) { text("Waiting for the station...", 400, 230, &fonts::FreeSerif18pt7b, DIM, middle_center); return; }
+  const int R = 108, CY = TOP + 4 + R;
+  String tr = isnan(cur.trend) ? String("mbar") : String("mbar  ") + (cur.trend >= 0 ? "+" : "") + String(cur.trend, 1);
+  gauge(135, CY, R, "BAROMETER", cur.p, 960, 1050, 30, 6, fmt(S_P, cur.p, false), tr);
+  if (usUnits) gauge(400, CY, R, "TEMPERATURE", cvt(S_T, cur.t), -20, 120, 20, 5, fmt(S_T, cur.t, false), "deg F");
+  else         gauge(400, CY, R, "TEMPERATURE", cvt(S_T, cur.t), -30, 50, 10, 2, fmt(S_T, cur.t, false), "deg C");
+  windDial(665, CY, R);
+  const int PY = CY + R + 12, PH = BOT - 6 - PY, PW = 188, PG = 10, PX = 10;
+  plate(PX, PY, PW, PH, "HUMIDITY", fmt(S_RH, cur.rh, false) + "%", String("dew ") + fmt(S_T, cur.dew, false), String("feels ") + fmt(S_T, cur.feels, false));
+  plate(PX + (PW + PG), PY, PW, PH, "RAIN TODAY", (usUnits ? String(cur.rainDay / 25.4f, 2) : String(cur.rainDay, 1)) + (usUnits ? " in" : " mm"), String("last hr ") + (usUnits ? String(cur.rainHr / 25.4f, 2) : String(cur.rainHr, 1)), "");
+  plate(PX + 2 * (PW + PG), PY, PW, PH, "UV INDEX", isnan(cur.uvi) ? "--" : String(cur.uvi, 1), isnan(cur.lux) ? "" : String(cur.lux, 0) + " lux", "");
+  String nt = nextTide(); int sp = nt.indexOf("  ");
+  plate(PX + 3 * (PW + PG), PY, PW, PH, "NEXT TIDE", sp > 0 ? nt.substring(0, sp) : nt, sp > 0 ? nt.substring(sp + 2) : String(""), "Mattapoisett", true);
 }
 
 // -------- charts
