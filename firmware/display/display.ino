@@ -421,27 +421,38 @@ void onTap(int x, int y) {
 // ---------------------------------------------------------------- main
 // CrowPanel 7.0 in hardware V3.0 and later reset the GT911 touch chip through a PCA9557 I/O expander (I2C 0x18 on the touch bus).
 // Without this pulse the touch chip never starts. Older revisions have no expander and the code below skips itself.
+static uint8_t scanBus(String* list) {
+  uint8_t gt = 0;
+  for (uint8_t a = 1; a < 127; a++) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) { if (list) *list += String(" 0x") + String(a, HEX); if (a == 0x14 || a == 0x5D) gt = a; }
+  }
+  return gt;
+}
+// Tries several reset sequences for the touch chip until a GT911 answers. Result goes to touchDiag (shown on screen).
 static void touchReset() {
   Wire.begin(19, 20); Wire.setClock(100000);
   Wire.beginTransmission(0x18);
   bool pca = Wire.endTransmission() == 0;
-  if (!pca) { Serial.println("touch: no PCA9557, older board revision"); touchDiag = "PCA9557: no"; }
   auto wr = [](uint8_t reg, uint8_t v) { Wire.beginTransmission(0x18); Wire.write(reg); Wire.write(v); Wire.endTransmission(); };
-  if (pca) {
-    wr(0x03, 0xFC);               // IO0, IO1 outputs
-    wr(0x01, 0x00); delay(20);    // both low
-    wr(0x01, 0x01); delay(100);   // IO0 high
-    wr(0x03, 0xFE);               // IO1 back to input
-    Serial.println("touch: PCA9557 reset done"); touchDiag = "PCA9557: yes, reset done";
+  String found; uint8_t gt = scanBus(&found);
+  touchDiag = String("PCA9557 ") + (pca ? "yes" : "no") + "  first scan:" + (found.length() ? found : String(" none"));
+  if (!gt && pca) {
+    for (int strat = 0; strat < 4 && !gt; strat++) {
+      switch (strat) {
+        case 0: wr(0x03, 0xFC); wr(0x01, 0x00); delay(20); wr(0x01, 0x01); delay(100); wr(0x03, 0xFE); break;   // Elecrow V3.0 sequence (INT low -> 0x5D)
+        case 1: wr(0x03, 0xFC); wr(0x01, 0x02); delay(20); wr(0x01, 0x03); delay(100); wr(0x03, 0xFE); break;   // INT high at reset -> 0x14
+        case 2: wr(0x03, 0x00); wr(0x01, 0x00); delay(50); wr(0x01, 0xFF); delay(200); wr(0x03, 0xFC); break;   // toggle every pin, unknown wiring
+        case 3: wr(0x03, 0xFD); wr(0x01, 0x00); delay(20); wr(0x01, 0x02); delay(100); wr(0x03, 0xFF); break;   // swap IO0/IO1 roles
+      }
+      delay(250);
+      gt = scanBus(nullptr);
+      touchDiag += String("  try") + strat + (gt ? " OK" : " no");
+    }
   }
-  delay(250);
-  touchDiag += "   I2C:";
-  uint8_t gt = 0;
-  for (uint8_t a = 1; a < 127; a++) {
-    Wire.beginTransmission(a);
-    if (Wire.endTransmission() == 0) { Serial.printf("touch: i2c device at 0x%02X\n", a); touchDiag += String(" 0x") + String(a, HEX); if (a == 0x14 || a == 0x5D) gt = a; }
-  }
-  if (gt) lcd.setTouchAddr(gt); else touchDiag += " (no GT911 found!)";
+  if (gt) { lcd.setTouchAddr(gt); touchDiag += String("  GT911 at 0x") + String(gt, HEX); }
+  else { String f2; scanBus(&f2); touchDiag += "  final scan:" + (f2.length() ? f2 : String(" none")) + "  NO GT911"; }
+  Serial.println("touch: " + touchDiag);
   Wire.end();
 }
 
