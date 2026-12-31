@@ -476,8 +476,11 @@ static void touchReset() {
   String found; uint8_t gt = scanBus(&found);
   touchDiag = String("PCA9557 ") + (pca ? "yes" : "no") + "  first scan:" + (found.length() ? found : String(" none"));
   if (!gt && pca) {
-    for (int strat = 0; strat < 4 && !gt; strat++) {
+    static const int order[5] = {4, 0, 1, 2, 3};
+    for (int k = 0; k < 5 && !gt; k++) {
+      int strat = order[k];
       switch (strat) {
+        case 4: wr(0x03, 0x00); wr(0x01, 0x00); delay(20); wr(0x01, 0x01); delay(100); wr(0x03, 0x02); break;   // Elecrow library behaviour: ALL 8 pins outputs and low, then IO0 high, IO1 input
         case 0: wr(0x03, 0xFC); wr(0x01, 0x00); delay(20); wr(0x01, 0x01); delay(100); wr(0x03, 0xFE); break;   // Elecrow V3.0 sequence (INT low -> 0x5D)
         case 1: wr(0x03, 0xFC); wr(0x01, 0x02); delay(20); wr(0x01, 0x03); delay(100); wr(0x03, 0xFE); break;   // INT high at reset -> 0x14
         case 2: wr(0x03, 0x00); wr(0x01, 0x00); delay(50); wr(0x01, 0xFF); delay(200); wr(0x03, 0xFC); break;   // toggle every pin, unknown wiring
@@ -502,7 +505,9 @@ void setup() {
   if (!cv.createSprite(800, 480)) Serial.println("sprite alloc failed");
   cv.fillScreen(BG);
   text("Starting...", 400, 200, &fonts::FreeSans18pt7b, DIM, middle_center);
-  text("Touch: " + touchDiag, 400, 270, &fonts::FreeSans12pt7b, TXT, middle_center); cv.pushSprite(0, 0); delay(4000);
+  { String d = "Touch: " + touchDiag; int y = 260;
+    while (d.length()) { int cut = d.length() > 56 ? d.lastIndexOf(' ', 56) : d.length(); if (cut <= 0) cut = d.length() > 56 ? 56 : d.length(); text(d.substring(0, cut), 400, y, &fonts::FreeSans12pt7b, TXT, middle_center); d = d.substring(cut); d.trim(); y += 28; } }
+  cv.pushSprite(0, 0); delay(8000);
   prefs.begin("disp", false); usUnits = prefs.getBool("us", DEFAULT_US_UNITS);
   cfgSsid = keepSetting("ssid", WIFI_SSID, "YOUR_WIFI_NAME"); cfgPass = keepSetting("pass", WIFI_PASSWORD, "YOUR_WIFI_PASSWORD");
   cfgKey = keepSetting("tskey", THINGSPEAK_WRITE_KEY, ""); cfgIp = keepSetting("stip", STATION_IP, "");
