@@ -1,214 +1,167 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Weather station</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Weather Station</title>
 <style>
-  :root { --bg:#f4f6fa; --card:#fff; --txt:#16202e; --dim:#6a7587; --acc:#1f7ae0; --warm:#e8871e; --grid:#e3e8ef; --good:#2aa860; --bad:#d9473b; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0e121a; --card:#1c222e; --txt:#ebf0f8; --dim:#8c96a5; --acc:#58aaff; --warm:#ffaa46; --grid:#2c3444; } }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--txt); }
-  header { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; padding:14px 16px; }
-  h1 { font-size:20px; margin:0; }
-  .status { font-size:13px; color:var(--dim); display:flex; align-items:center; gap:6px; }
-  .dot { width:10px; height:10px; border-radius:50%; background:var(--dim); }
-  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; padding:0 16px 8px; }
-  .tile { background:var(--card); border-radius:12px; padding:12px 14px; }
-  .tile .l { font-size:12px; color:var(--dim); }
-  .tile .v { font-size:28px; font-weight:700; margin-top:2px; }
-  .tile .s { font-size:12px; color:var(--dim); margin-top:2px; }
-  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:8px 16px; align-items:center; }
-  .btn { border:0; background:var(--card); color:var(--txt); padding:8px 14px; border-radius:8px; font-size:14px; cursor:pointer; }
-  .btn.on { background:var(--acc); color:#fff; }
-  .spacer { flex:1; }
-  .charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:10px; padding:0 16px 24px; }
-  .chart { background:var(--card); border-radius:12px; padding:10px 12px 6px; }
-  .chart h2 { font-size:14px; margin:0 0 4px; color:var(--dim); font-weight:600; }
-  canvas { width:100%; height:200px; display:block; touch-action:pan-y; }
-  #err { margin:0 16px; padding:10px 14px; border-radius:10px; background:var(--bad); color:#fff; display:none; font-size:14px; }
-  #tide { margin:0 16px 24px; background:var(--card); border-radius:12px; padding:12px 14px; display:none; }
-  #tide h2 { font-size:14px; margin:0 0 6px; color:var(--dim); font-weight:600; }
-  #tide .now { font-size:28px; font-weight:700; }
-  #tide .rows { display:flex; flex-wrap:wrap; gap:6px 18px; margin:6px 0 4px; font-size:14px; }
-  #tide .rows b { font-weight:600; }
-  footer { padding:0 16px 24px; color:var(--dim); font-size:12px; }
-</style>
-</head>
-<body>
-<header>
-  <h1>Weather station</h1>
-  <div class="status"><span class="dot" id="dot"></span><span id="upd">loading...</span></div>
-</header>
+:root{--bg:#0f1720;--card:#18222e;--fg:#e8eef4;--mut:#8da0b3;--acc:#4cc2ff;--ok:#4cd080;--bad:#ff6b6b}
+@media(prefers-color-scheme:light){:root{--bg:#eef2f6;--card:#fff;--fg:#14202b;--mut:#5b6b7b;--acc:#0a7fc2}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;gap:8px;flex-wrap:wrap}h1{font-size:18px;margin:0}
+button{background:var(--card);color:var(--fg);border:1px solid #3a4a5c;border-radius:16px;padding:6px 12px;font-size:14px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#0f1720}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.card{background:var(--card);border-radius:14px;padding:12px 14px}.card h2{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.big{font-size:38px;font-weight:700;line-height:1.05}.unit{font-size:16px;color:var(--mut);font-weight:500;margin-left:2px}.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.wide{grid-column:1/-1}.row{display:flex;gap:14px;align-items:center}
+canvas{width:100%;height:150px;display:block}.chart h2{display:flex;justify-content:space-between}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--bad)}.dot.ok{background:var(--ok)}
+#err{display:none;margin:0 2px 10px;padding:10px 14px;border-radius:10px;background:var(--bad);color:#fff;font-size:14px}
+footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
+</style></head><body>
+<header><h1>Weather Station</h1><button id="u">Switch units</button></header>
 <div id="err"></div>
-<div class="tiles" id="tiles"></div>
 <div class="bar" id="bar"></div>
-<div class="charts" id="charts"></div>
-<div id="tide"></div>
-<footer>Data from a home-built station, uploaded to ThingSpeak about once a minute. Updated when the indoor display is on and online. Tides are NOAA predictions for Mattapoisett Harbor, MA (station 8447531), not measurements.</footer>
-
+<div class="grid">
+<div class="card"><h2>Temperature</h2><div class="big"><span id="t">--</span><span class="unit" id="tu"></span></div><div class="sub">Feels like <span id="fl">--</span> &middot; Dew point <span id="dp">--</span></div></div>
+<div class="card"><h2>Humidity</h2><div class="big"><span id="rh">--</span><span class="unit">%</span></div><div class="sub" id="rhs"></div></div>
+<div class="card"><h2>Pressure</h2><div class="big"><span id="p">--</span><span class="unit">mbar</span></div><div class="sub" id="pt">--</div></div>
+<div class="card"><h2>Wind</h2><div class="row"><div><div class="big"><span id="w">--</span><span class="unit" id="wu"></span></div><div class="sub">Gust <span id="g">--</span> &middot; from <span id="wd">--</span></div></div>
+<svg id="rose" width="64" height="64" viewBox="-32 -32 64 64"><circle r="30" fill="none" stroke="#8da0b3" stroke-opacity=".5"/><text y="-21" font-size="9" text-anchor="middle" fill="#8da0b3">N</text><g id="arrow"><path d="M0-22L6 8L0 3L-6 8Z" fill="#4cc2ff"/></g></svg></div></div>
+<div class="card"><h2>Rain</h2><div class="big"><span id="rd">--</span><span class="unit" id="ru"></span></div><div class="sub">Today &middot; last hour <span id="rh1">--</span></div></div>
+<div class="card"><h2>UV index</h2><div class="big" id="uv">--</div><div class="sub" id="uvs"></div></div>
+<div class="card chart wide"><h2><span>Wind direction</span><span id="c8m"></span></h2><canvas id="c8" style="height:250px"></canvas><div class="sub" id="c8p" style="margin-top:6px"></div></div>
+<div class="card chart wide"><h2><span>Temperature</span><span id="c1m"></span></h2><canvas id="c1"></canvas></div>
+<div class="card chart wide"><h2><span>Humidity</span><span id="c2m"></span></h2><canvas id="c2"></canvas></div>
+<div class="card chart wide"><h2><span>Pressure</span><span id="c3m"></span></h2><canvas id="c3"></canvas></div>
+<div class="card chart wide"><h2><span>Wind average and gust</span><span id="c4m"></span></h2><canvas id="c4"></canvas></div>
+<div class="card chart wide"><h2><span>Rain today</span><span id="c5m"></span></h2><canvas id="c5"></canvas></div>
+<div class="card chart wide"><h2><span>UV index</span><span id="c6m"></span></h2><canvas id="c6"></canvas></div>
+<div class="card wide chart" id="tidecard" style="display:none"><h2><span>Tides</span><span id="tst"></span></h2><div class="row"><div><div class="big"><span id="tn">--</span></div><div class="sub" id="ts"></div></div><div class="sub" id="tl" style="margin-left:auto;text-align:right"></div></div><canvas id="c7"></canvas></div>
+</div>
+<footer><span class="dot" id="dot"></span><span id="st">connecting</span><br>Data from a home-built station, uploaded to ThingSpeak about once a minute by the indoor display. Tides are NOAA predictions for Mattapoisett Harbor, MA (station 8447531), not measurements.</footer>
 <script>
-// ---- settings ----------------------------------------------------------------------------
-// Your PUBLIC ThingSpeak channel number. You can also open the page as  index.html?channel=123456
-const CHANNEL_ID = "3630781";
-// ThingSpeak fields, as uploaded by the display firmware with UPLOAD_US_UNITS 1:
-// 1 temp F, 2 humidity %, 3 pressure mbar, 4 wind avg mph, 5 gust mph, 6 wind dir deg, 7 rain today in, 8 UV index
-// ------------------------------------------------------------------------------------------
-const params = new URLSearchParams(location.search);
-const CH = params.get("channel") || CHANNEL_ID;
-const RANGES = [ {n:"6 h", q:"minutes=360"}, {n:"24 h", q:"days=1&average=5"}, {n:"3 days", q:"days=3&average=15"}, {n:"7 days", q:"days=7&average=60"} ];
-let range = 1, metric = false, feeds = [], rose = [], last = null;
+// Your PUBLIC ThingSpeak channel. You can also open the page as  index.html?channel=123456
+const CHANNEL_ID="3630781";
+// ThingSpeak fields: 1 temp F, 2 humidity %, 3 pressure mbar, 4 wind avg mph, 5 gust mph, 6 wind dir deg, 7 rain today in, 8 UV index
+const $=id=>document.getElementById(id);
+const CH=new URLSearchParams(location.search).get("channel")||CHANNEL_ID;
+const RANGES=[{n:"6 h",q:"minutes=360"},{n:"24 h",q:"days=1&average=5"},{n:"3 days",q:"days=3&average=15"},{n:"7 days",q:"days=7&average=60"}];
+let range=1,imp=true,feeds=[],day=[],last=null;
+try{imp=localStorage.getItem("imp")!=="0"}catch(e){}
+const F={t:"field1",rh:"field2",p:"field3",w:"field4",g:"field5",d:"field6",r:"field7",uv:"field8"};
+const num=x=>(x===null||x===undefined||x===""||isNaN(+x))?null:+x;
+const f=(x,d)=>x==null||isNaN(x)?"--":x.toFixed(d);
+const NM=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const cmp=d=>NM[Math.round(((d%360)+360)%360/22.5)%16];
+const cv={t:x=>imp?x:(x-32)*5/9,w:x=>imp?x:x*0.44704,g:x=>imp?x:x*0.44704,r:x=>imp?x:x*25.4,p:x=>x,rh:x=>x,uv:x=>x};
+const U=()=>imp?{t:"\u00B0F",w:"mph",r:"in"}:{t:"\u00B0C",w:"m/s",r:"mm"};
+const dewF=(tf,rh)=>{const tc=(tf-32)/1.8,g=Math.log(Math.max(rh,1)/100)+17.62*tc/(243.12+tc);return 243.12*g/(17.62-g)*1.8+32;};
+function feelsF(tf,rh,mph){if(tf>=80){return -42.379+2.04901523*tf+10.14333127*rh-0.22475541*tf*rh-0.00683783*tf*tf-0.05481717*rh*rh+0.00122874*tf*tf*rh+0.00085282*tf*rh*rh-0.00000199*tf*tf*rh*rh;}
+if(tf<=50&&mph>3){const p=Math.pow(mph,0.16);return 35.74+0.6215*tf-35.75*p+0.4275*tf*p;}return tf;}
 
-const F = { t:"field1", rh:"field2", p:"field3", w:"field4", g:"field5", d:"field6", r:"field7", uv:"field8" };
-const conv = {   // data is stored in US units; convert on the fly for the metric toggle
-  t:(v)=> metric ? (v-32)*5/9 : v, w:(v)=> metric ? v*0.44704 : v, g:(v)=> metric ? v*0.44704 : v, r:(v)=> metric ? v*25.4 : v,
-  p:(v)=>v, rh:(v)=>v, uv:(v)=>v, d:(v)=>v };
-const unit = ()=>({ t:metric?"°C":"°F", rh:"%", p:"mbar", w:metric?"m/s":"mph", g:metric?"m/s":"mph", r:metric?"mm":"in", uv:"", d:"°" });
-const num = (x)=> (x===null||x===undefined||x===""||isNaN(+x)) ? null : +x;
-const compass = (d)=> ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(((d%360)+360)%360/22.5)%16];
+function bar(){const b=$("bar");b.innerHTML="";RANGES.forEach((r,i)=>{const x=document.createElement("button");x.textContent=r.n;x.className=i===range?"on":"";x.onclick=()=>{range=i;load();};b.appendChild(x);});}
+async function get(q){const r=await fetch(`https://api.thingspeak.com/channels/${encodeURIComponent(CH)}/feeds.json?${q}&timezone=UTC`);
+if(!r.ok)throw new Error("ThingSpeak returned "+r.status+(r.status===400||r.status===404?" (is the channel public and the ID right?)":""));return r.json();}
+async function load(){bar();$("err").style.display="none";
+try{const [m,l,d]=await Promise.all([get(RANGES[range].q),get("results=1"),get("minutes=1440")]);
+feeds=m.feeds||[];last=(l.feeds||[])[0]||null;day=d.feeds||[];render();}
+catch(e){$("err").textContent="Could not load data: "+e.message;$("err").style.display="block";}}
+function render(){tiles();charts();status();tides();}
 
-function buildUI() {
-  const bar = document.getElementById("bar"); bar.innerHTML = "";
-  RANGES.forEach((r,i)=>{ const b=document.createElement("button"); b.className="btn"+(i===range?" on":""); b.textContent=r.n; b.onclick=()=>{range=i; load();}; bar.appendChild(b); });
-  const sp=document.createElement("span"); sp.className="spacer"; bar.appendChild(sp);
-  const u=document.createElement("button"); u.className="btn"; u.textContent=metric?"Switch to °F, mph":"Switch to °C, m/s"; u.onclick=()=>{metric=!metric; try{localStorage.setItem("metric",metric?"1":"0")}catch(e){}; buildUI(); render();}; bar.appendChild(u);
-}
-async function get(q) {
-  const url = `https://api.thingspeak.com/channels/${encodeURIComponent(CH)}/feeds.json?${q}&timezone=UTC`;
-  const r = await fetch(url); if (!r.ok) throw new Error("ThingSpeak returned " + r.status + (r.status===400||r.status===404 ? " (is the channel public and the ID right?)" : ""));
-  return r.json();
-}
-async function load() {
-  buildUI();
-  const err = document.getElementById("err"); err.style.display = "none";
-  if (CH === "YOUR_CHANNEL_ID") { err.textContent = "Set CHANNEL_ID at the top of index.html, or open this page as ?channel=YOUR_CHANNEL_ID"; err.style.display = "block"; return; }
-  try {
-    const [main, latest, day] = await Promise.all([ get(RANGES[range].q), get("results=1"), get("minutes=1440") ]);
-    feeds = main.feeds || []; last = (latest.feeds||[])[0] || null; rose = day.feeds || [];
-    render();
-  } catch (e) { err.textContent = "Could not load data: " + e.message; err.style.display = "block"; }
-}
-function render() { tiles(); charts(); status(); drawTide(); }
+function status(){const dot=$("dot"),st=$("st");if(!last){st.textContent="no data yet";dot.className="dot";return;}
+const age=(Date.now()-new Date(last.created_at).getTime())/60000;dot.className="dot"+(age<10?" ok":"");
+st.textContent=(age<10?"Live, ":"Stale, ")+"last reading "+(age<1?"just now":age<90?Math.round(age)+" min ago":new Date(last.created_at).toLocaleString());}
+function tiles(){const u=U();$("tu").textContent=u.t;$("wu").textContent=u.w;$("ru").textContent=u.r;if(!last)return;
+const t=num(last[F.t]),rh=num(last[F.rh]),p=num(last[F.p]),w=num(last[F.w]),g=num(last[F.g]),d=num(last[F.d]),r=num(last[F.r]),uv=num(last[F.uv]);
+$("t").textContent=f(t==null?null:cv.t(t),1);
+$("fl").textContent=(t==null||rh==null)?"--":f(cv.t(feelsF(t,rh,w||0)),0)+u.t;
+$("dp").textContent=(t==null||rh==null)?"--":f(cv.t(dewF(t,rh)),0)+u.t;
+$("rh").textContent=f(rh,0);$("rhs").textContent=rh==null?"":rh>=95?"Fog or rain likely":rh<30?"Dry air":"";
+$("p").textContent=f(p,1);
+let tr="";const t0=new Date(last.created_at).getTime()-3*3600e3;let best=null;
+day.forEach(x=>{const v=num(x[F.p]);if(v==null)return;const dt=Math.abs(new Date(x.created_at).getTime()-t0);if(dt<40*60e3&&(!best||dt<best.dt))best={dt,v};});
+if(p!=null&&best){const df=p-best.v;tr=(df>1?"Rising":df<-1?"Falling":"Steady")+" ("+(df>0?"+":"")+df.toFixed(1)+" in 3 h)";}
+$("pt").textContent=tr;
+$("w").textContent=f(w==null?null:cv.w(w),1);$("g").textContent=f(g==null?null:cv.w(g),1)+" "+u.w;
+$("wd").textContent=d==null?"--":cmp(d)+" "+Math.round(d)+"\u00B0";
+$("arrow").setAttribute("transform","rotate("+(((d||0)+180)%360)+")");
+$("rd").textContent=f(r==null?null:cv.r(r),imp?2:1);
+let hr=null;if(r!=null){const t1=new Date(last.created_at).getTime()-3600e3;let bb=null;day.forEach(x=>{const v=num(x[F.r]);if(v==null)return;const dt=Math.abs(new Date(x.created_at).getTime()-t1);if(dt<20*60e3&&(!bb||dt<bb.dt))bb={dt,v};});
+if(bb)hr=r>=bb.v?r-bb.v:r;}
+$("rh1").textContent=hr==null?"--":f(cv.r(hr),imp?2:1)+" "+u.r;
+$("uv").textContent=f(uv,1);$("uvs").textContent=uv==null?"":uv<3?"Low":uv<6?"Moderate":uv<8?"High":uv<11?"Very high":"Extreme";
+$("uv").style.color=uv==null?"":uv<3?"#4cd080":uv<6?"#ffd24c":uv<8?"#ff9a3c":"#ff5a5a";}
 
-function status() {
-  const dot = document.getElementById("dot"), upd = document.getElementById("upd");
-  if (!last) { upd.textContent = "no data yet"; dot.style.background = "var(--bad)"; return; }
-  const ageMin = (Date.now() - new Date(last.created_at).getTime()) / 60000;
-  dot.style.background = ageMin < 10 ? "var(--good)" : "var(--bad)";
-  upd.textContent = (ageMin < 10 ? "live, " : "STALE, ") + "last reading " + (ageMin < 1 ? "just now" : ageMin < 90 ? Math.round(ageMin) + " min ago" : new Date(last.created_at).toLocaleString());
-}
-function tiles() {
-  const el = document.getElementById("tiles"); if (!last) { el.innerHTML = ""; return; }
-  const U = unit(), v = (k, d=1)=>{ const x = num(last[F[k]]); return x===null ? "--" : conv[k](x).toFixed(d); };
-  const dirv = num(last[F.d]);
-  const items = [
-    ["Temperature", v("t")+" "+U.t, ""], ["Humidity", v("rh",0)+" %", ""], ["Pressure", v("p")+" mbar", ""],
-    ["Wind (avg)", v("w")+" "+U.w, "gust "+v("g")+" "+U.g], ["Wind from", dirv===null ? "--" : compass(dirv), dirv===null ? "" : Math.round(dirv)+"°"],
-    ["Rain today", v("r", metric?1:2)+" "+U.r, ""], ["UV index", v("uv"), ""] ];
-  el.innerHTML = items.map(i=>`<div class="tile"><div class="l">${i[0]}</div><div class="v">${i[1]}</div><div class="s">${i[2]}</div></div>`).join("");
-}
+function chart(id,series,opt){const cvs=$(id),dpr=window.devicePixelRatio||1,W=cvs.clientWidth,H=cvs.clientHeight;cvs.width=W*dpr;cvs.height=H*dpr;
+const g=cvs.getContext("2d");g.scale(dpr,dpr);const col=getComputedStyle(document.body).getPropertyValue("--mut"),n=feeds.length;
+if(n<2){g.fillStyle=col;g.font="13px system-ui";g.fillText("Not enough data yet",10,22);return;}
+const times=feeds.map(x=>new Date(x.created_at).getTime());
+let all=[];series.forEach(s=>feeds.forEach(x=>{const v=num(x[F[s.k]]);if(v!=null)all.push(cv[s.k](v));}));
+if(!all.length){g.fillStyle=col;g.font="13px system-ui";g.fillText("No readings",10,22);return;}
+let lo=Math.min(...all),hi=Math.max(...all);if(opt.zero)lo=0;if(hi-lo<(opt.min||1)){const m=(hi+lo)/2;lo=m-(opt.min||1)/2;hi=m+(opt.min||1)/2;if(opt.zero)lo=0;}
+const L=38,R=6,T=6,B=18,pw=W-L-R,ph=H-T-B,t0=times[0],t1=times[n-1];
+g.font="11px system-ui";g.fillStyle=col;g.strokeStyle=col;
+for(let i=0;i<=3;i++){const y=T+ph*i/3;let val=hi-(hi-lo)*i/3;if(Math.abs(val)<1e-9)val=0;g.globalAlpha=.25;g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.globalAlpha=1;g.textAlign="left";g.fillText(val.toFixed(opt.d||0),2,y+4);}
+for(let i=0;i<=4;i++){const t=new Date(t0+(t1-t0)*i/4);const lab=(t1-t0)>36*3600e3?t.toLocaleDateString([],{weekday:"short",day:"numeric"}):t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+g.fillText(lab,Math.min(W-52,Math.max(L-10,L+pw*i/4-22)),H-3);}
+series.forEach(s=>{g.strokeStyle=s.c;g.lineWidth=2;g.beginPath();let pen=false;
+feeds.forEach((x,i)=>{const v=num(x[F[s.k]]);if(v==null){pen=false;return;}const X=L+pw*(times[i]-t0)/(t1-t0),Y=T+ph-ph*(cv[s.k](v)-lo)/(hi-lo);if(!pen){g.moveTo(X,Y);pen=true;}else g.lineTo(X,Y);});g.stroke();});}
 
-// ---- small canvas line chart (no libraries) ------------------------------------------------
-function lineChart(cv, series, o) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W*dpr; cv.height = H*dpr;
-  const c = cv.getContext("2d"); c.scale(dpr, dpr); c.clearRect(0,0,W,H);
-  const css = getComputedStyle(document.documentElement), dim = css.getPropertyValue("--dim"), grid = css.getPropertyValue("--grid");
-  const pts = feeds.map(f=>new Date(f.created_at).getTime());
-  if (pts.length < 2) { c.fillStyle = dim; c.font = "13px sans-serif"; c.fillText("Not enough data yet", 12, 24); return; }
-  const t0 = pts[0], t1 = pts[pts.length-1];
-  let lo = Infinity, hi = -Infinity;
-  series.forEach(s=>feeds.forEach(f=>{ const x = num(f[F[s.k]]); if (x!==null) { const y = conv[s.k](x); lo=Math.min(lo,y); hi=Math.max(hi,y); } }));
-  if (lo > hi) { c.fillStyle = dim; c.font = "13px sans-serif"; c.fillText("No readings", 12, 24); return; }
-  if (o.zero) lo = Math.min(lo, 0);
-  if (hi - lo < 0.01) { hi += 0.5; lo -= 0.5; }
-  const pad = (hi-lo)*0.08; hi += pad; if (lo !== 0) lo -= pad;
-  const L = 44, R = 14, T = 10, B = 24, pw = W-L-R, ph = H-T-B;
-  c.font = "11px sans-serif"; c.textBaseline = "middle"; c.textAlign = "right";
-  for (let g=0; g<=4; g++) { const y = T+ph-ph*g/4; c.strokeStyle = grid; c.beginPath(); c.moveTo(L,y); c.lineTo(W-R,y); c.stroke();
-    c.fillStyle = dim; const val = lo+(hi-lo)*g/4; c.fillText(Math.abs(hi-lo)<5 ? val.toFixed(2) : Math.abs(hi-lo)<50 ? val.toFixed(1) : val.toFixed(0), L-5, y); }
-  c.textBaseline = "top";
-  for (let g=0; g<=4; g++) { const t = new Date(t0 + (t1-t0)*g/4); c.fillStyle = dim; c.textAlign = g===0 ? "left" : g===4 ? "right" : "center";
-    c.fillText((t1-t0) > 36*3600e3 ? t.toLocaleDateString([], {weekday:"short", day:"numeric"}) : t.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}), L+pw*g/4, T+ph+8); }
-  series.forEach(s=>{
-    c.strokeStyle = css.getPropertyValue(s.col); c.lineWidth = 2; c.beginPath(); let pen = false;
-    feeds.forEach((f,i)=>{ const x = num(f[F[s.k]]); if (x===null) { pen = false; return; }
-      const px = L + pw*(pts[i]-t0)/(t1-t0), py = T+ph-ph*(conv[s.k](x)-lo)/(hi-lo); if (!pen) { c.moveTo(px,py); pen = true; } else c.lineTo(px,py); });
-    c.stroke(); });
-}
-function roseChart(cv) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W*dpr; cv.height = H*dpr;
-  const c = cv.getContext("2d"); c.scale(dpr, dpr); c.clearRect(0,0,W,H);
-  const css = getComputedStyle(document.documentElement), dim = css.getPropertyValue("--dim"), acc = css.getPropertyValue("--acc");
-  const bins = new Array(16).fill(0); let n = 0;
-  rose.forEach(f=>{ const d = num(f[F.d]), w = num(f[F.w]); if (d===null) return; bins[Math.round(((d%360)+360)%360/22.5)%16]++; n++; });
-  c.font = "11px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-  if (!n) { c.fillStyle = dim; c.fillText("No direction data in the last 24 h", W/2, H/2); return; }
-  const cx = W/2, cy = H/2, R = Math.min(W,H)/2 - 32, max = Math.max(...bins);
-  c.strokeStyle = css.getPropertyValue("--grid"); [0.5,1].forEach(k=>{ c.beginPath(); c.arc(cx,cy,R*k,0,Math.PI*2); c.stroke(); });
-  bins.forEach((b,i)=>{ const a0 = (i*22.5-11.25-90)*Math.PI/180, a1 = (i*22.5+11.25-90)*Math.PI/180, r = R*Math.sqrt(b/max);
-    c.fillStyle = acc; c.globalAlpha = 0.85; c.beginPath(); c.moveTo(cx,cy); c.arc(cx,cy,r,a0,a1); c.closePath(); c.fill(); c.globalAlpha = 1; });
-  ["N","E","S","W"].forEach((t,i)=>{ const a = (i*90-90)*Math.PI/180; c.fillStyle = dim; c.fillText(t, cx+Math.cos(a)*(R+12), cy+Math.sin(a)*(R+12)); });
-  const top = bins.map((b,i)=>[b,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>compass(x[1]*22.5)+" "+Math.round(100*x[0]/n)+"%").join("   ");
-  c.fillStyle = dim; c.textAlign = "left"; c.fillText("Most often from: " + top, 4, H-4);
-}
-function charts() {
-  const U = unit();
-  const defs = [
-    {title:`Temperature (${U.t})`, s:[{k:"t",col:"--warm"}]}, {title:"Humidity (%)", s:[{k:"rh",col:"--acc"}]},
-    {title:"Pressure (mbar)", s:[{k:"p",col:"--acc"}]}, {title:`Wind (${U.w}), gust in orange`, s:[{k:"w",col:"--acc"},{k:"g",col:"--warm"}], zero:true},
-    {title:`Rain today (${U.r})`, s:[{k:"r",col:"--acc"}], zero:true}, {title:"UV index", s:[{k:"uv",col:"--warm"}], zero:true},
-    {title:"Wind direction, last 24 hours (share of time)", rose:true} ];
-  const host = document.getElementById("charts");
-  if (host.children.length !== defs.length) { host.innerHTML = defs.map((d,i)=>`<div class="chart"><h2></h2><canvas id="c${i}"></canvas></div>`).join(""); }
-  defs.forEach((d,i)=>{ host.children[i].querySelector("h2").textContent = d.title; const cv = document.getElementById("c"+i); d.rose ? roseChart(cv) : lineChart(cv, d.s, d); });
-}
+function rose(){const cvs=$("c8"),dpr=window.devicePixelRatio||1,W=cvs.clientWidth,H=cvs.clientHeight;cvs.width=W*dpr;cvs.height=H*dpr;
+const g=cvs.getContext("2d");g.scale(dpr,dpr);const body=getComputedStyle(document.body),col=body.getPropertyValue("--mut"),fg=body.getPropertyValue("--fg");
+const cx=W/2,cy=H/2+2,R=Math.min(W,H)/2-22,P=(deg,r)=>[cx+r*Math.sin(deg*Math.PI/180),cy-r*Math.cos(deg*Math.PI/180)];
+g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;g.font="12px system-ui";g.textAlign="center";g.textBaseline="middle";
+[0.5,1].forEach(k=>{g.globalAlpha=.35;g.beginPath();g.arc(cx,cy,R*k,0,7);g.stroke();});
+for(let i=0;i<16;i++){const a=i*22.5,[x1,y1]=P(a,R),[x2,y2]=P(a,R-(i%4?4:9));g.globalAlpha=.5;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
+g.globalAlpha=1;[["N",0],["E",90],["S",180],["W",270]].forEach(([t,a])=>{const [x,y]=P(a,R+13);g.fillStyle=t=="N"?"#ff6b6b":col;g.font="bold 13px system-ui";g.fillText(t,x,y);});
+const bins=new Array(16).fill(0);let calm=0,tot=0;
+day.forEach(x=>{const d=num(x[F.d]),w=num(x[F.w]);if(d==null||w==null)return;tot++;if(w>1.1)bins[Math.round(((d%360)+360)%360/22.5)%16]++;else calm++;});
+const mx=Math.max(...bins),wn=tot-calm;
+if(mx>0){bins.forEach((b,i)=>{if(!b)return;const r=R*0.92*b/mx,a0=(i*22.5-9)*Math.PI/180-Math.PI/2,a1=(i*22.5+9)*Math.PI/180-Math.PI/2;g.globalAlpha=.55;g.fillStyle="#4cc2ff";g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,r,a0,a1);g.closePath();g.fill();});
+const pc=b=>Math.round(100*b/wn),top=bins.indexOf(mx);$("c8m").textContent="Most common: "+NM[top]+" "+pc(mx)+"% (24 h)";
+bins.forEach((b,i)=>{if(pc(b)<5)return;const r=Math.min(R*0.92*b/mx+10,R-6),[x,y]=P(i*22.5,r);g.globalAlpha=1;g.fillStyle=fg;g.font="bold 10px system-ui";g.fillText(pc(b)+"%",x,y+3);});
+$("c8p").textContent=bins.map((b,i)=>[b,i]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]).slice(0,5).map(a=>NM[a[1]]+" "+pc(a[0])+"%").join(" \u00b7 ")+" \u00b7 calm "+Math.round(100*calm/tot)+"%";}
+else{$("c8m").textContent="";$("c8p").textContent=tot?"Calm for the last 24 h":"No direction data in the last 24 h";}
+const dv=last?num(last[F.d]):null;g.globalAlpha=1;
+if(dv!=null){const [tx,ty]=P(dv,R-6),[bx,by]=P(dv,R-24),[ax,ay]=P(dv+10,R-24),[ex,ey]=P(dv-10,R-24);
+g.strokeStyle="#ffd24c";g.fillStyle="#ffd24c";g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(bx,by);g.stroke();g.beginPath();g.moveTo(tx,ty);g.lineTo(ax,ay);g.lineTo(ex,ey);g.closePath();g.fill();
+g.fillStyle=fg;g.beginPath();g.arc(cx,cy,3,0,7);g.fill();g.textAlign="left";g.font="bold 16px system-ui";g.fillText(cmp(dv)+" "+Math.round(dv)+"\u00B0",4,H-34);g.font="11px system-ui";g.fillStyle=col;g.fillText("wind from, latest",4,H-16);}}
 
-// ---- tides: NOAA CO-OPS predictions, fetched by the browser (change TIDE_STATION for another place) ----
-const TIDE_STATION = "8447531", TIDE_NAME = "Mattapoisett Harbor, MA", TIDE_TZ = "America/New_York";
-let tides = [];
-async function loadTides() {
-  try {
-    const d = (x)=>{ const t=new Date(Date.now()+x*86400e3); return t.toISOString().slice(0,10).replace(/-/g,""); };
-    const url = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=met_station&begin_date=${d(-1)}&end_date=${d(2)}&datum=MLLW&station=${TIDE_STATION}&time_zone=gmt&units=english&interval=hilo&format=json`;
-    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
-    const j = await r.json();
-    tides = (j.predictions||[]).map(p=>({ t:new Date(p.t.replace(" ","T")+":00Z").getTime(), ty:p.type, ft:+p.v }));
-  } catch (e) { tides = []; }
-  drawTide();
-}
-function tideNow(now) {   // cosine interpolation between the neighbouring high and low
-  for (let i=0;i<tides.length-1;i++) if (tides[i].t<=now && now<tides[i+1].t) {
-    const f=(now-tides[i].t)/(tides[i+1].t-tides[i].t); return { h: tides[i].ft+(tides[i+1].ft-tides[i].ft)*(1-Math.cos(Math.PI*f))/2, rising: tides[i+1].ft>tides[i].ft };
-  }
-  return null;
-}
-function drawTide() {
-  const el = document.getElementById("tide"); if (tides.length < 3) { el.style.display = "none"; return; }
-  const now = Date.now(), cur = tideNow(now), h = (ft)=> metric ? (ft*0.3048).toFixed(2)+" m" : ft.toFixed(1)+" ft";
-  const fmtT = (t)=> new Date(t).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit", timeZone:TIDE_TZ});
-  const next = tides.filter(x=>x.t>now).slice(0,4);
-  el.style.display = "block";
-  el.innerHTML = `<h2>Tide: ${TIDE_NAME}</h2>` + (cur ? `<div class="now">${h(cur.h)} <span style="font-size:15px;font-weight:500;color:var(--dim)">${cur.rising?"rising":"falling"} (estimated)</span></div>` : "") +
-    `<div class="rows">${next.map(x=>`<span><b>${x.ty==="H"?"High":"Low"}</b> ${fmtT(x.t)}  ${h(x.ft)}</span>`).join("")}</div><canvas id="tidecv" style="height:150px"></canvas>`;
-  const cv = document.getElementById("tidecv"), dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr;
-  const c = cv.getContext("2d"); c.scale(dpr,dpr); const css = getComputedStyle(document.documentElement), dim = css.getPropertyValue("--dim"), acc = css.getPropertyValue("--acc");
-  const t0 = now-6*3600e3, t1 = now+30*3600e3, pts = [];
-  for (let t=t0; t<=t1; t+=600e3) { const v = tideNow(t); if (v) pts.push([t, metric ? v.h*0.3048 : v.h]); }
-  if (pts.length < 2) return;
-  let lo=Math.min(...pts.map(p=>p[1])), hi=Math.max(...pts.map(p=>p[1])); const pad=(hi-lo)*0.1||0.5; lo-=pad; hi+=pad;
-  const L=36, R=10, T=8, B=20, pw=W-L-R, ph=H-T-B, X=(t)=>L+pw*(t-t0)/(t1-t0), Y=(v)=>T+ph-ph*(v-lo)/(hi-lo);
-  c.font="11px sans-serif"; c.fillStyle=dim; c.textAlign="right"; c.textBaseline="middle";
-  [lo+pad, (lo+hi)/2, hi-pad].forEach(v=>c.fillText(v.toFixed(1), L-4, Y(v)));
-  c.textAlign="center"; c.textBaseline="top";
-  for (let g=0; g<=4; g++) { const t=t0+(t1-t0)*g/4; c.textAlign = g===0?"left":g===4?"right":"center"; c.fillText(new Date(t).toLocaleTimeString([], {hour:"numeric", timeZone:TIDE_TZ}), L+pw*g/4, T+ph+6); }
-  c.strokeStyle=acc; c.lineWidth=2; c.beginPath(); pts.forEach((p,i)=> i ? c.lineTo(X(p[0]),Y(p[1])) : c.moveTo(X(p[0]),Y(p[1]))); c.stroke();
-  c.strokeStyle=dim; c.setLineDash([4,4]); c.beginPath(); c.moveTo(X(now),T); c.lineTo(X(now),T+ph); c.stroke(); c.setLineDash([]);
-  if (cur) { c.fillStyle=acc; c.beginPath(); c.arc(X(now), Y(metric?cur.h*0.3048:cur.h), 4, 0, 7); c.fill(); }
-}
+function charts(){const u=U();rose();
+chart("c1",[{k:"t",c:"#ff8a4c"}],{d:0,min:4});$("c1m").textContent=u.t;
+chart("c2",[{k:"rh",c:"#4cc2ff"}],{d:0,min:10});$("c2m").textContent="%";
+chart("c3",[{k:"p",c:"#b48cff"}],{d:0,min:3});$("c3m").textContent="mbar";
+chart("c4",[{k:"g",c:"#ffd24c"},{k:"w",c:"#4cd080"}],{d:0,min:4,zero:true});$("c4m").textContent=u.w+" \u00b7 gust in yellow";
+chart("c5",[{k:"r",c:"#4c8dff"}],{d:imp?2:1,min:imp?0.1:2,zero:true});$("c5m").textContent=u.r;
+chart("c6",[{k:"uv",c:"#ff9a3c"}],{d:1,min:2,zero:true});}
 
-try { metric = localStorage.getItem("metric") === "1"; } catch(e) {}
-window.addEventListener("resize", ()=>{ if (feeds.length) charts(); });
-load(); loadTides(); setInterval(load, 60000); setInterval(loadTides, 3*3600e3);
-</script>
-</body>
-</html>
+// ---- tides: NOAA CO-OPS predictions fetched by the browser (change TIDE_STATION for another place) ----
+const TIDE_STATION="8447531",TIDE_TZ="America/New_York";let ev=[];
+async function loadTides(){try{const d=x=>new Date(Date.now()+x*86400e3).toISOString().slice(0,10).replace(/-/g,"");
+const r=await fetch(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=met_station&begin_date=${d(-1)}&end_date=${d(2)}&datum=MLLW&station=${TIDE_STATION}&time_zone=gmt&units=english&interval=hilo&format=json`);
+if(!r.ok)throw new Error(r.status);const j=await r.json();
+ev=(j.predictions||[]).map(p=>({t:new Date(p.t.replace(" ","T")+":00Z").getTime()/1000,ty:p.type,ft:+p.v}));}catch(e){ev=[];}tides();}
+function tideFt(t){for(let i=0;i<ev.length-1;i++){if(t>=ev[i].t&&t<ev[i+1].t){const k=(t-ev[i].t)/(ev[i+1].t-ev[i].t);return ev[i].ft+(ev[i+1].ft-ev[i].ft)*(1-Math.cos(Math.PI*k))/2;}}return null;}
+function tides(){if(ev.length<3){$("tidecard").style.display="none";return;}
+$("tidecard").style.display="";const now=Date.now()/1000,m=imp?1:0.3048,un=imp?"ft":"m";
+$("tst").textContent="Mattapoisett Harbor, MA";const h=tideFt(now);let st="";
+for(let i=0;i<ev.length-1;i++)if(now>=ev[i].t&&now<ev[i+1].t)st=ev[i+1].ty=="H"?"Rising":"Falling";
+$("tn").textContent=h==null?"--":st;$("ts").textContent=h==null?"":(h*m).toFixed(1)+" "+un+" now (estimate)";
+const nx=ev.filter(e=>e.t>now).slice(0,4),tf=t=>new Date(t*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:TIDE_TZ});
+$("tl").innerHTML=nx.map(e=>(e.ty=="H"?"High ":"Low ")+tf(e.t)+" &middot; "+(e.ft*m).toFixed(1)+" "+un).join("<br>");
+const cvs=$("c7"),dpr=window.devicePixelRatio||1,W=cvs.clientWidth,H=cvs.clientHeight;cvs.width=W*dpr;cvs.height=H*dpr;const g=cvs.getContext("2d");g.scale(dpr,dpr);
+const col=getComputedStyle(document.body).getPropertyValue("--mut"),t0=now-6*3600,t1=now+30*3600,pts=[];
+for(let t=t0;t<=t1;t+=600){const y=tideFt(t);if(y!=null)pts.push([t,y*m]);}if(pts.length<2)return;
+let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));const pad=(hi-lo)*0.1||0.5;lo-=pad;hi+=pad;
+const L=30,R=6,T=6,B=18,pw=W-L-R,ph=H-T-B,X=t=>L+pw*(t-t0)/(t1-t0),Y=v=>T+ph-ph*(v-lo)/(hi-lo);
+g.font="11px system-ui";g.fillStyle=col;g.strokeStyle=col;
+for(let i=0;i<=2;i++){const v=lo+(hi-lo)*i/2,y=Y(v);g.globalAlpha=.25;g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.globalAlpha=1;g.fillText(v.toFixed(1),2,y+4);}
+for(let k=0;k<=3;k++){const t=t0+(t1-t0)*k/3;g.fillText(new Date(t*1000).toLocaleTimeString([],{hour:"numeric",timeZone:TIDE_TZ}),Math.min(W-34,X(t)-12),H-3);}
+g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.strokeStyle="#4c8dff";g.lineWidth=2;g.stroke();
+g.globalAlpha=.2;g.lineTo(X(pts[pts.length-1][0]),T+ph);g.lineTo(X(pts[0][0]),T+ph);g.fillStyle="#4c8dff";g.fill();g.globalAlpha=1;
+g.strokeStyle=col;g.setLineDash([3,3]);g.beginPath();g.moveTo(X(now),T);g.lineTo(X(now),T+ph);g.stroke();g.setLineDash([]);
+ev.forEach(e=>{if(e.t>t0&&e.t<t1){g.fillStyle=e.ty=="H"?"#4cc2ff":"#ffd24c";g.beginPath();g.arc(X(e.t),Y(e.ft*m),3.5,0,7);g.fill();}});}
+
+$("u").onclick=()=>{imp=!imp;try{localStorage.setItem("imp",imp?"1":"0")}catch(e){}render();};
+addEventListener("resize",()=>{charts();tides();});
+load();loadTides();setInterval(load,60000);setInterval(loadTides,6*3600e3);
+</script></body></html>
