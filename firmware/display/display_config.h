@@ -50,7 +50,7 @@ public:
       cfg.x_min = 0; cfg.x_max = 799; cfg.y_min = 0; cfg.y_max = 479;
       cfg.pin_int = -1; cfg.pin_rst = -1; cfg.bus_shared = false;
       cfg.offset_rotation = TOUCH_ROTATION;
-      cfg.i2c_port = 1; cfg.pin_sda = 19; cfg.pin_scl = 20; cfg.freq = 400000; cfg.i2c_addr = 0x14;
+      cfg.i2c_port = 1; cfg.pin_sda = 19; cfg.pin_scl = 20; cfg.freq = 300000; cfg.i2c_addr = 0x14;
       _touch.config(cfg);
       _panel.setTouch(&_touch);
     }

@@ -465,6 +465,10 @@ static uint8_t scanBus(String* list) {
 }
 // Tries several reset sequences for the touch chip until a GT911 answers. Result goes to touchDiag (shown on screen).
 static void touchReset() {
+  // Elecrow's own CrowPanel 5/7 inch code drives these pins low before the touch reset (38 is the GT911 INT line, 17/18/42 the speaker amp)
+  const uint8_t lowPins[4] = {38, 17, 18, 42};
+  for (uint8_t p : lowPins) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
+  delay(10);
   Wire.begin(19, 20); Wire.setClock(100000);
   Wire.beginTransmission(0x18);
   bool pca = Wire.endTransmission() == 0;
