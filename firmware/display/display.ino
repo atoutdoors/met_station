@@ -476,7 +476,7 @@ static void touchReset() {
   String found; uint8_t gt = scanBus(&found);
   touchDiag = String("PCA9557 ") + (pca ? "yes" : "no") + "  first scan:" + (found.length() ? found : String(" none"));
   if (!gt && pca) {
-    static const int order[5] = {4, 0, 1, 2, 3};
+    static const int order[5] = {0, 1, 2, 3, 4};
     for (int k = 0; k < 5 && !gt; k++) {
       int strat = order[k];
       switch (strat) {
