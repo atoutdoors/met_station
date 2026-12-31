@@ -269,10 +269,10 @@ static void needle(int cx, int cy, float len, float deg, uint32_t col) {
   pol(cx, cy, len, deg, tx, ty); pol(cx, cy, 18, deg + 180, bx, by); pol(cx, cy, 5, deg + 90, lx, ly); pol(cx, cy, 5, deg - 90, rx, ry);
   cv.fillTriangle(tx, ty, lx, ly, rx, ry, col); cv.fillTriangle(lx, ly, rx, ry, bx, by, col);
 }
-static void dialFace(int cx, int cy, int R, const char* title) {
+static void dialFace(int cx, int cy, int R, const char* title, int ty = -30) {
   cv.fillCircle(cx, cy, R, BRASS); cv.drawCircle(cx, cy, R, INK);
   cv.fillCircle(cx, cy, R - 8, CREAM); cv.drawCircle(cx, cy, R - 8, INK);
-  text(title, cx, cy - 48, &fonts::FreeSerifBold9pt7b, INK, middle_center);
+  text(title, cx, cy + ty, &fonts::FreeSerifBold9pt7b, INK, middle_center);
 }
 static void hub(int cx, int cy) { cv.fillCircle(cx, cy, 8, INK); cv.fillCircle(cx, cy, 3, BRASS); }
 // 270 degree dial: ticks every minorStep, numbers every step
@@ -285,15 +285,15 @@ static void gauge(int cx, int cy, int R, const char* title, float v, float vmin,
     float m = fmodf(val - vmin, step); bool major = m < 0.001f || step - m < 0.001f;
     int x1, y1, x2, y2; pol(cx, cy, ri, ang, x1, y1); pol(cx, cy, ri - (major ? 14 : 7), ang, x2, y2);
     cv.drawLine(x1, y1, x2, y2, INK); if (major) cv.drawLine(x1 + 1, y1, x2 + 1, y2, INK);
-    if (major) { int lx, ly; pol(cx, cy, ri - 30, ang, lx, ly); text(String(val, 0), lx, ly, &fonts::FreeSerif9pt7b, INK, middle_center); }
+    if (major) { int lx, ly; pol(cx, cy, ri - 25, ang, lx, ly); text(String(val, 0), lx, ly, &fonts::FreeSerif9pt7b, INK, middle_center); }
   }
   if (!isnan(v)) needle(cx, cy, ri - 16, A0 + (A1 - A0) * constrain((v - vmin) / (vmax - vmin), 0.0f, 1.0f), NEEDLE);
   hub(cx, cy);
-  text(readout, cx, cy + 66, &fonts::FreeSerifBold12pt7b, INK, middle_center);
-  text(unit, cx, cy + 86, &fonts::FreeSerif9pt7b, INK, middle_center);
+  text(readout, cx, cy + 72, &fonts::FreeSerifBold12pt7b, INK, middle_center);
+  text(unit, cx, cy + 92, &fonts::FreeSerif9pt7b, INK, middle_center);
 }
 static void windDial(int cx, int cy, int R) {
-  dialFace(cx, cy, R, "WIND"); int ri = R - 10;
+  dialFace(cx, cy, R, "WIND", -44); int ri = R - 10;
   for (int d = 0; d < 360; d += 10) {
     bool maj = d % 90 == 0; int x1, y1, x2, y2; pol(cx, cy, ri, d, x1, y1); pol(cx, cy, ri - (maj ? 12 : (d % 30 == 0 ? 9 : 5)), d, x2, y2); cv.drawLine(x1, y1, x2, y2, INK);
   }
@@ -326,8 +326,8 @@ void drawNow() {
   const int R = 108, CY = TOP + 4 + R;
   String tr = isnan(cur.trend) ? String("mbar") : String("mbar  ") + (cur.trend >= 0 ? "+" : "") + String(cur.trend, 1);
   gauge(135, CY, R, "BAROMETER", cur.p, 960, 1050, 30, 6, fmt(S_P, cur.p, false), tr);
-  if (usUnits) gauge(400, CY, R, "TEMPERATURE", cvt(S_T, cur.t), -20, 120, 20, 5, fmt(S_T, cur.t, false), "deg F");
-  else         gauge(400, CY, R, "TEMPERATURE", cvt(S_T, cur.t), -30, 50, 10, 2, fmt(S_T, cur.t, false), "deg C");
+  if (usUnits) gauge(400, CY, R, "TEMP", cvt(S_T, cur.t), -20, 120, 20, 5, fmt(S_T, cur.t, false), "deg F");
+  else         gauge(400, CY, R, "TEMP", cvt(S_T, cur.t), -30, 50, 10, 2, fmt(S_T, cur.t, false), "deg C");
   windDial(665, CY, R);
   const int PY = CY + R + 12, PH = BOT - 6 - PY, PW = 188, PG = 10, PX = 10;
   plate(PX, PY, PW, PH, "HUMIDITY", fmt(S_RH, cur.rh, false) + "%", String("dew ") + fmt(S_T, cur.dew, false), String("feels ") + fmt(S_T, cur.feels, false));
