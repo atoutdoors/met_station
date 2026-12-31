@@ -20,6 +20,7 @@ footer{color:var(--mut);font-size:12px;margin:14px 2px;line-height:1.7}
 <header><h1>Weather Station</h1><button id="u">Switch units</button></header>
 <div id="err"></div>
 <div class="bar" id="bar"></div>
+<div class="sub" style="margin:-4px 2px 8px">Tap or hover a chart to read values. Drag on a desktop, or pinch on a phone, to zoom; double-click to reset. <button id="rz" style="display:none;padding:3px 10px;font-size:12px" onclick="view=null;redrawAll()">Reset zoom</button></div>
 <div class="grid">
 <div class="card"><h2>Temperature</h2><div class="big"><span id="t">--</span><span class="unit" id="tu"></span></div><div class="sub">Feels like <span id="fl">--</span> &middot; Dew point <span id="dp">--</span></div></div>
 <div class="card"><h2>Humidity</h2><div class="big"><span id="rh">--</span><span class="unit">%</span></div><div class="sub" id="rhs"></div></div>
@@ -58,7 +59,7 @@ const dewF=(tf,rh)=>{const tc=(tf-32)/1.8,g=Math.log(Math.max(rh,1)/100)+17.62*t
 function feelsF(tf,rh,mph){if(tf>=80){return -42.379+2.04901523*tf+10.14333127*rh-0.22475541*tf*rh-0.00683783*tf*tf-0.05481717*rh*rh+0.00122874*tf*tf*rh+0.00085282*tf*rh*rh-0.00000199*tf*tf*rh*rh;}
 if(tf<=50&&mph>3){const p=Math.pow(mph,0.16);return 35.74+0.6215*tf-35.75*p+0.4275*tf*p;}return tf;}
 
-function bar(){const b=$("bar");b.innerHTML="";RANGES.forEach((r,i)=>{const x=document.createElement("button");x.textContent=r.n;x.className=i===range?"on":"";x.onclick=()=>{range=i;load();};b.appendChild(x);});}
+function bar(){const b=$("bar");b.innerHTML="";RANGES.forEach((r,i)=>{const x=document.createElement("button");x.textContent=r.n;x.className=i===range?"on":"";x.onclick=()=>{range=i;view=null;load();};b.appendChild(x);});}
 async function get(q){const r=await fetch(`https://api.thingspeak.com/channels/${encodeURIComponent(CH)}/feeds.json?${q}&timezone=UTC`);
 if(!r.ok)throw new Error("ThingSpeak returned "+r.status+(r.status===400||r.status===404?" (is the channel public and the ID right?)":""));return r.json();}
 async function load(){bar();$("err").style.display="none";
@@ -91,21 +92,56 @@ $("rh1").textContent=hr==null?"--":f(cv.r(hr),imp?2:1)+" "+u.r;
 $("uv").textContent=f(uv,1);$("uvs").textContent=uv==null?"":uv<3?"Low":uv<6?"Moderate":uv<8?"High":uv<11?"Very high":"Extreme";
 $("uv").style.color=uv==null?"":uv<3?"#4cd080":uv<6?"#ffd24c":uv<8?"#ff9a3c":"#ff5a5a";}
 
-function chart(id,series,opt){const cvs=$(id),dpr=window.devicePixelRatio||1,W=cvs.clientWidth,H=cvs.clientHeight;cvs.width=W*dpr;cvs.height=H*dpr;
-const g=cvs.getContext("2d");g.scale(dpr,dpr);const col=getComputedStyle(document.body).getPropertyValue("--mut"),n=feeds.length;
-if(n<2){g.fillStyle=col;g.font="13px system-ui";g.fillText("Not enough data yet",10,22);return;}
-const times=feeds.map(x=>new Date(x.created_at).getTime());
-let all=[];series.forEach(s=>feeds.forEach(x=>{const v=num(x[F[s.k]]);if(v!=null)all.push(cv[s.k](v));}));
+let view=null;   // [t0,t1] ms when zoomed; shared by all line charts
+const vis=()=>view?feeds.filter(x=>{const t=new Date(x.created_at).getTime();return t>=view[0]&&t<=view[1];}):feeds;
+function chart(id,series,opt){const cvs=$(id),dpr=window.devicePixelRatio||1,W=cvs.clientWidth,H=cvs.clientHeight;cvs.width=W*dpr;cvs.height=H*dpr;cvs._a=[id,series,opt];
+const g=cvs.getContext("2d");g.scale(dpr,dpr);const col=getComputedStyle(document.body).getPropertyValue("--mut"),fd=vis(),n=fd.length;cvs._m=null;
+if(n<2){g.fillStyle=col;g.font="13px system-ui";g.fillText(view?"No data in this zoom range":"Not enough data yet",10,22);return;}
+const times=fd.map(x=>new Date(x.created_at).getTime());
+let all=[];series.forEach(s=>fd.forEach(x=>{const v=num(x[F[s.k]]);if(v!=null)all.push(cv[s.k](v));}));
 if(!all.length){g.fillStyle=col;g.font="13px system-ui";g.fillText("No readings",10,22);return;}
 let lo=Math.min(...all),hi=Math.max(...all);if(opt.zero)lo=0;if(hi-lo<(opt.min||1)){const m=(hi+lo)/2;lo=m-(opt.min||1)/2;hi=m+(opt.min||1)/2;if(opt.zero)lo=0;}
-const L=38,R=6,T=6,B=18,pw=W-L-R,ph=H-T-B,t0=times[0],t1=times[n-1];
+const L=38,R=6,T=6,B=18,pw=W-L-R,ph=H-T-B,t0=view?view[0]:times[0],t1=view?view[1]:times[n-1];
+cvs._m={L,R,T,B,pw,ph,t0,t1,lo,hi,times,fd,W,H};
 g.font="11px system-ui";g.fillStyle=col;g.strokeStyle=col;
 for(let i=0;i<=3;i++){const y=T+ph*i/3;let val=hi-(hi-lo)*i/3;if(Math.abs(val)<1e-9)val=0;g.globalAlpha=.25;g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.globalAlpha=1;g.textAlign="left";g.fillText(val.toFixed(opt.d||0),2,y+4);}
 for(let i=0;i<=4;i++){const t=new Date(t0+(t1-t0)*i/4);const lab=(t1-t0)>36*3600e3?t.toLocaleDateString([],{weekday:"short",day:"numeric"}):t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 g.fillText(lab,Math.min(W-52,Math.max(L-10,L+pw*i/4-22)),H-3);}
+const X=t=>L+pw*(t-t0)/(t1-t0),Y=v=>T+ph-ph*(v-lo)/(hi-lo);
 series.forEach(s=>{g.strokeStyle=s.c;g.lineWidth=2;g.beginPath();let pen=false;
-feeds.forEach((x,i)=>{const v=num(x[F[s.k]]);if(v==null){pen=false;return;}const X=L+pw*(times[i]-t0)/(t1-t0),Y=T+ph-ph*(cv[s.k](v)-lo)/(hi-lo);if(!pen){g.moveTo(X,Y);pen=true;}else g.lineTo(X,Y);});g.stroke();});}
-
+fd.forEach((x,i)=>{const v=num(x[F[s.k]]);if(v==null){pen=false;return;}const px=X(times[i]),py=Y(cv[s.k](v));if(!pen){g.moveTo(px,py);pen=true;}else g.lineTo(px,py);});g.stroke();});
+if(cvs._sel){const a=Math.min(cvs._sel[0],cvs._sel[1]),b=Math.max(cvs._sel[0],cvs._sel[1]);g.globalAlpha=.18;g.fillStyle="#4cc2ff";g.fillRect(a,T,b-a,ph);g.globalAlpha=1;}
+if(cvs._hv!=null){let k=0,bd=1e18;times.forEach((t,i)=>{const d=Math.abs(t-cvs._hv);if(d<bd){bd=d;k=i;}});
+const hx=X(times[k]);g.save();g.strokeStyle=col;g.globalAlpha=.7;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(hx,T);g.lineTo(hx,T+ph);g.stroke();g.restore();
+const lines=[new Date(times[k]).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})];const cols=[null];
+series.forEach(s=>{const v=num(fd[k][F[s.k]]);if(v==null)return;g.fillStyle=s.c;g.beginPath();g.arc(hx,Y(cv[s.k](v)),3.5,0,7);g.fill();lines.push((s.name?s.name+": ":"")+cv[s.k](v).toFixed(opt.d||0)+(opt.unit?" "+opt.unit:""));cols.push(s.c);});
+g.font="bold 11px system-ui";const tw=Math.max(...lines.map(l=>g.measureText(l).width))+16,th=lines.length*15+8,bx=hx>W/2?hx-tw-8:hx+8,by=T+2;
+g.fillStyle=getComputedStyle(cvs.closest(".card")).backgroundColor;g.globalAlpha=.94;g.fillRect(bx,by,tw,th);g.globalAlpha=1;g.strokeStyle=col;g.lineWidth=.5;g.strokeRect(bx,by,tw,th);
+g.textAlign="left";lines.forEach((l,i)=>{g.fillStyle=cols[i]||getComputedStyle(document.body).getPropertyValue("--fg");g.fillText(l,bx+8,by+15+i*15);});}}
+function redrawAll(){charts();$("rz").style.display=view?"":"none";}
+function pxToT(cvs,px){const m=cvs._m;return m?m.t0+(m.t1-m.t0)*(px-m.L)/m.pw:null;}
+function setView(a,b){const lo=new Date(feeds[0]?.created_at||0).getTime(),hi=new Date(feeds[feeds.length-1]?.created_at||0).getTime();
+if(!feeds.length)return;const min=Math.max(10*60e3,(hi-lo)/400);if(b-a<min){const c=(a+b)/2;a=c-min/2;b=c+min/2;}
+if(a<=lo&&b>=hi){view=null;}else{if(a<lo){b+=lo-a;a=lo;}if(b>hi){a-=b-hi;b=hi;}view=[Math.max(a,lo),Math.min(b,hi)];}redrawAll();}
+function attach(id){const cvs=$(id);cvs.style.touchAction="pan-y";cvs.style.cursor="crosshair";const ptr=new Map();let drag=null,pinch=null;
+const rx=e=>e.clientX-cvs.getBoundingClientRect().left;
+cvs.addEventListener("pointerdown",e=>{ptr.set(e.pointerId,e.clientX);try{cvs.setPointerCapture(e.pointerId)}catch(x){}
+if(ptr.size===2){const v=[...ptr.values()];pinch={d:Math.abs(v[0]-v[1]),c:(v[0]+v[1])/2-cvs.getBoundingClientRect().left,v:view?view.slice():(cvs._m?[cvs._m.t0,cvs._m.t1]:null)};cvs._hv=null;cvs._sel=null;drag=null;}
+else if(e.pointerType==="mouse"&&cvs._m){drag=rx(e);cvs._sel=[drag,drag];}
+else if(cvs._m){cvs._hv=pxToT(cvs,rx(e));charts();}});
+cvs.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId)){if(e.pointerType==="mouse"&&cvs._m){cvs._hv=pxToT(cvs,rx(e));charts();}return;}
+ptr.set(e.pointerId,e.clientX);
+if(pinch&&ptr.size>=2&&pinch.v){const v=[...ptr.values()],d=Math.max(20,Math.abs(v[0]-v[1])),m=cvs._m;if(!m)return;const f=pinch.d/d,ct=pinch.v[0]+(pinch.v[1]-pinch.v[0])*(pinch.c-m.L)/m.pw,span=(pinch.v[1]-pinch.v[0])*f;
+setView(ct-span*(pinch.c-m.L)/m.pw,ct+span*(1-(pinch.c-m.L)/m.pw));return;}
+if(drag!==null){cvs._sel=[drag,rx(e)];cvs._hv=null;charts();return;}
+if(cvs._m){cvs._hv=pxToT(cvs,rx(e));charts();}});
+const end=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+if(drag!==null){const a=cvs._sel;cvs._sel=null;drag=null;if(a&&Math.abs(a[1]-a[0])>12&&cvs._m){const t=[pxToT(cvs,a[0]),pxToT(cvs,a[1])].sort((p,q)=>p-q);setView(t[0],t[1]);}else charts();}
+if(e.pointerType!=="mouse"&&ptr.size===0)setTimeout(()=>{cvs._hv=null;charts();},2500);};
+cvs.addEventListener("pointerup",end);cvs.addEventListener("pointercancel",end);
+cvs.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&drag===null){cvs._hv=null;charts();}});
+cvs.addEventListener("dblclick",()=>{view=null;redrawAll();});
+cvs.addEventListener("wheel",e=>{const m=cvs._m;if(!m)return;e.preventDefault();const c=pxToT(cvs,rx(e)),k=e.deltaY>0?1.25:0.8,fr=(c-m.t0)/(m.t1-m.t0);const span=(m.t1-m.t0)*k;setView(c-span*fr,c+span*(1-fr));},{passive:false});}
 function rose(){const cvs=$("c8"),dpr=window.devicePixelRatio||1,W=cvs.clientWidth,H=cvs.clientHeight;cvs.width=W*dpr;cvs.height=H*dpr;
 const g=cvs.getContext("2d");g.scale(dpr,dpr);const body=getComputedStyle(document.body),col=body.getPropertyValue("--mut"),fg=body.getPropertyValue("--fg");
 const cx=W/2,cy=H/2+2,R=Math.min(W,H)/2-22,P=(deg,r)=>[cx+r*Math.sin(deg*Math.PI/180),cy-r*Math.cos(deg*Math.PI/180)];
@@ -127,12 +163,12 @@ g.strokeStyle="#ffd24c";g.fillStyle="#ffd24c";g.lineWidth=3;g.beginPath();g.move
 g.fillStyle=fg;g.beginPath();g.arc(cx,cy,3,0,7);g.fill();g.textAlign="left";g.font="bold 16px system-ui";g.fillText(cmp(dv)+" "+Math.round(dv)+"\u00B0",4,H-34);g.font="11px system-ui";g.fillStyle=col;g.fillText("wind from, latest",4,H-16);}}
 
 function charts(){const u=U();rose();
-chart("c1",[{k:"t",c:"#ff8a4c"}],{d:0,min:4});$("c1m").textContent=u.t;
-chart("c2",[{k:"rh",c:"#4cc2ff"}],{d:0,min:10});$("c2m").textContent="%";
-chart("c3",[{k:"p",c:"#b48cff"}],{d:0,min:3});$("c3m").textContent="mbar";
-chart("c4",[{k:"g",c:"#ffd24c"},{k:"w",c:"#4cd080"}],{d:0,min:4,zero:true});$("c4m").textContent=u.w+" \u00b7 gust in yellow";
-chart("c5",[{k:"r",c:"#4c8dff"}],{d:imp?2:1,min:imp?0.1:2,zero:true});$("c5m").textContent=u.r;
-chart("c6",[{k:"uv",c:"#ff9a3c"}],{d:1,min:2,zero:true});}
+chart("c1",[{k:"t",c:"#ff8a4c",name:"Temp"}],{d:1,min:4,unit:u.t});$("c1m").textContent=u.t;
+chart("c2",[{k:"rh",c:"#4cc2ff",name:"Humidity"}],{d:0,min:10,unit:"%"});$("c2m").textContent="%";
+chart("c3",[{k:"p",c:"#b48cff",name:"Pressure"}],{d:1,min:3,unit:"mbar"});$("c3m").textContent="mbar";
+chart("c4",[{k:"g",c:"#ffd24c",name:"Gust"},{k:"w",c:"#4cd080",name:"Wind"}],{d:1,min:4,zero:true,unit:u.w});$("c4m").textContent=u.w+" \u00b7 gust in yellow";
+chart("c5",[{k:"r",c:"#4c8dff",name:"Rain today"}],{d:imp?2:1,min:imp?0.1:2,zero:true,unit:u.r});$("c5m").textContent=u.r;
+chart("c6",[{k:"uv",c:"#ff9a3c",name:"UV"}],{d:1,min:2,zero:true});}
 
 // ---- tides: NOAA CO-OPS predictions fetched by the browser (change TIDE_STATION for another place) ----
 const TIDE_STATION="8447531",TIDE_TZ="America/New_York";let ev=[];
@@ -161,6 +197,7 @@ g.globalAlpha=.2;g.lineTo(X(pts[pts.length-1][0]),T+ph);g.lineTo(X(pts[0][0]),T+
 g.strokeStyle=col;g.setLineDash([3,3]);g.beginPath();g.moveTo(X(now),T);g.lineTo(X(now),T+ph);g.stroke();g.setLineDash([]);
 ev.forEach(e=>{if(e.t>t0&&e.t<t1){g.fillStyle=e.ty=="H"?"#4cc2ff":"#ffd24c";g.beginPath();g.arc(X(e.t),Y(e.ft*m),3.5,0,7);g.fill();}});}
 
+["c1","c2","c3","c4","c5","c6"].forEach(attach);
 $("u").onclick=()=>{imp=!imp;try{localStorage.setItem("imp",imp?"1":"0")}catch(e){}render();};
 addEventListener("resize",()=>{charts();tides();});
 load();loadTides();setInterval(load,60000);setInterval(loadTides,6*3600e3);
